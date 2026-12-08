@@ -172,11 +172,9 @@ const loadJs=u=>new Promise((ok,no)=>{const s=document.createElement('script');s
 const libs=()=>libP||(libP=LIBS.reduce((p,u)=>p.then(()=>loadJs(u)),Promise.resolve()).catch(e=>{libP=null;throw e}));
 const logo=()=>logoP||(logoP=new Promise(ok=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);try{ok({d:c.toDataURL('image/png'),w:c.width,h:c.height})}catch(e){ok(null)}};i.onerror=()=>ok(null);i.src='hott-metall-cut.webp'}));
 const say=t=>{const m=document.getElementById('msg');if(m)m.textContent=t};
-async function makePdf(){
-  const c=CATS.find(x=>x.id===cur);if(!c)return;
-  const btn=document.getElementById('pdf');btn.disabled=true;say('Gerando o PDF…');
-  try{
-    await libs();const lg=await logo();
+let LG=null,READY=false;
+function buildPdf(c){
+    const lg=LG;
     const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
     const W=210;doc.setFillColor(74,11,8);doc.rect(0,0,W,46,'F');doc.setFillColor(143,23,18);doc.rect(0,44,W,2,'F');
     if(lg){const h=30,w=h*lg.w/lg.h;doc.addImage(lg.d,'PNG',(W-w)/2,6,w,h)}
@@ -193,15 +191,32 @@ async function makePdf(){
       columnStyles:{0:{cellWidth:16,halign:'center',fontStyle:'bold'},[head[0].length-1]:{cellWidth:20,halign:'right',fontStyle:'bold'}},
       didParseCell:d=>{if(d.section==='body'){const p=c.rows[d.row.index][0];if(tint[p])d.cell.styles.fillColor=tint[p]}},
       didDrawPage:()=>{const H=doc.internal.pageSize.getHeight();doc.setFontSize(8.5);doc.setTextColor(109,95,88);doc.text('1º Campeonato Hott Metall · Organização Sítio Talayeh, Brasilândia-MS · Rankings emitidos em 07/12/2026',W/2,H-10,{align:'center'})}});
-    const name='Classificacao - '+c.nome+'.pdf';
+    return doc;
+}
+function prep(){return libs().then(logo).then(l=>{LG=l;READY=true})}
+setTimeout(()=>{prep().catch(()=>{})},1200);
+async function makePdf(){
+  const c=CATS.find(x=>x.id===cur);if(!c)return;
+  const btn=document.getElementById('pdf');
+  const name='Classificacao - '+c.nome+'.pdf';
+  try{
+    if(!READY){btn.disabled=true;say('Preparando o PDF…');await prep();btn.disabled=false;
+      if(!window.claude){say('PDF pronto. Toque em Baixar PDF de novo para salvar ou enviar.');return}}
+    const doc=buildPdf(c);
     if(window.claude&&window.claude.use){
       const dl=await window.claude.use('downloads');
       if(!dl){say('Neste aplicativo não é possível baixar arquivos. Abra o link no navegador.');return}
       try{await dl.save({filename:name,data:doc.output('blob')});say('')}
       catch(e){const k=e&&e.code;say(k==='declined'?'':k==='rate_limited'?'Aguarde um instante e tente de novo.':k==='host_unavailable'?'Este aplicativo não salva arquivos. Abra o link no navegador do celular ou no computador.':'Não foi possível baixar o PDF aqui.')}
-    }else{doc.save(name);say('')}
-  }catch(e){say('Não foi possível gerar o PDF. Verifique a conexão e tente de novo.')}
-  finally{btn.disabled=false}
+      return;
+    }
+    const file=new File([doc.output('blob')],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:name});say('');return}
+      catch(e){if(e&&e.name==='AbortError'){say('');return}}
+    }
+    doc.save(name);say('Se o PDF abrir na tela, use o botão de compartilhar do navegador para salvar ou enviar.');
+  }catch(e){btn.disabled=false;say('Não foi possível gerar o PDF. Verifique a conexão e tente de novo.')}
 }
 sel.addEventListener('change',()=>go(sel.value));
 q.addEventListener('input',()=>{q.value.trim().length>=2?showSearch(q.value):showCat(cur)});
