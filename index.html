@@ -170,14 +170,14 @@ const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js
 let libP=null,logoP=null;
 const loadJs=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('lib'));document.head.appendChild(s)});
 const libs=()=>libP||(libP=LIBS.reduce((p,u)=>p.then(()=>loadJs(u)),Promise.resolve()).catch(e=>{libP=null;throw e}));
-const logo=()=>logoP||(logoP=new Promise(ok=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);try{ok({d:c.toDataURL('image/png'),w:c.width,h:c.height})}catch(e){ok(null)}};i.onerror=()=>ok(null);i.src='hott-metall-cut.webp'}));
+const logo=()=>logoP||(logoP=new Promise(ok=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,520/i.naturalWidth);c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);const g=c.getContext('2d');g.fillStyle='rgb(74,11,8)';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);try{ok({d:c.toDataURL('image/jpeg',.85),w:c.width,h:c.height})}catch(e){ok(null)}};i.onerror=()=>ok(null);i.src='hott-metall-cut.webp'}));
 const say=t=>{const m=document.getElementById('msg');if(m)m.textContent=t};
 let LG=null,READY=false;
 function buildPdf(c){
     const lg=LG;
     const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
     const W=210;doc.setFillColor(74,11,8);doc.rect(0,0,W,46,'F');doc.setFillColor(143,23,18);doc.rect(0,44,W,2,'F');
-    if(lg){const h=30,w=h*lg.w/lg.h;doc.addImage(lg.d,'PNG',(W-w)/2,6,w,h)}
+    if(lg){const h=30,w=h*lg.w/lg.h;doc.addImage(lg.d,'JPEG',(W-w)/2,6,w,h)}
     doc.setTextColor(27,19,16);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Classificação do 1º Campeonato',W/2,60,{align:'center'});
     doc.setFontSize(15);doc.setTextColor(142,27,20);doc.text(c.grupo+' · '+c.sub,W/2,69,{align:'center'});
     doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(109,95,88);doc.text(basis(c)+', '+c.filtro+'.',W/2,76,{align:'center'});
@@ -185,8 +185,8 @@ function buildPdf(c){
     const head=[['Pos.',c.solo?'Competidor':a].concat(c.solo?[]:[b]).concat(['Pontos'])];
     const body=c.rows.map(r=>[r[0]+'º',r[1]].concat(c.solo?[]:[r[2]]).concat([String(r[3])]));
     const tint={1:[248,236,200],2:[232,235,239],3:[244,226,212]};
-    doc.autoTable({head,body,startY:82,margin:{left:16,right:16},theme:'plain',
-      styles:{font:'helvetica',fontSize:10.5,cellPadding:{top:3.2,bottom:3.2,left:3,right:3},textColor:[27,19,16],lineColor:[234,223,218],lineWidth:{bottom:.2}},
+    doc.autoTable({head,body,startY:82,margin:{left:16,right:16,bottom:18},theme:'plain',
+      styles:{font:'helvetica',fontSize:10,cellPadding:{top:1.9,bottom:1.9,left:3,right:3},textColor:[27,19,16],lineColor:[234,223,218],lineWidth:{bottom:.2}},
       headStyles:{fillColor:[142,27,20],textColor:255,fontStyle:'bold'},
       columnStyles:{0:{cellWidth:16,halign:'center',fontStyle:'bold'},[head[0].length-1]:{cellWidth:20,halign:'right',fontStyle:'bold'}},
       didParseCell:d=>{if(d.section==='body'){const p=c.rows[d.row.index][0];if(tint[p])d.cell.styles.fillColor=tint[p]}},
@@ -212,7 +212,7 @@ async function makePdf(){
     }
     const file=new File([doc.output('blob')],name,{type:'application/pdf'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file],title:name});say('');return}
+      try{await navigator.share({files:[file]});say('');return}
       catch(e){if(e&&e.name==='AbortError'){say('');return}}
     }
     doc.save(name);say('Se o PDF abrir na tela, use o botão de compartilhar do navegador para salvar ou enviar.');
