@@ -295,7 +295,7 @@ function showMelhores(){if(!rkList(MTAB).length)MTAB=['masc','fem','geral'].find
   mark('melhores','Melhor competidor e competidora');VIEW='melhores'}
 function buildMelhoresPdf(){const lg=LG;const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});const W=210,H=doc.internal.pageSize.getHeight();
   const tint={1:[248,236,200],2:[232,235,239],3:[244,226,212]};let first=true;
-  [['masc','Melhor competidor','Ranking masculino'],['fem','Melhor competidora','Ranking feminino'],['geral','Ranking geral','Informativo']].forEach(([k,t1,t2])=>{const L=rkList(k);if(!L.length)return;const R=RKG[k];const ets=R.etapas||[];const onde=L.some(r=>r[4]);if(!first)doc.addPage();first=false;
+  [['masc','Melhor competidor','Ranking masculino'],['fem','Melhor competidora','Ranking feminino'],['geral','Ranking geral','Informativo']].filter(([k])=>k===MTAB).forEach(([k,t1,t2])=>{const L=rkList(k);if(!L.length)return;const R=RKG[k];const ets=R.etapas||[];const onde=L.some(r=>r[4]);if(!first)doc.addPage();first=false;
     doc.setFillColor(74,11,8);doc.rect(0,0,W,30,'F');doc.setFillColor(143,23,18);doc.rect(0,29,W,1.5,'F');if(lg){const h=20,w=h*lg.w/lg.h;doc.addImage(lg.d,'JPEG',(W-w)/2,4.5,w,h)}
     doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(109,95,88);doc.text('1º Campeonato Hott Metall · '+[R.acum,R.emitido?'emitido em '+R.emitido:''].filter(Boolean).join(' · '),W/2,38,{align:'center'});
     doc.setFillColor(142,27,20);doc.roundedRect(14,43,W-28,15,3,3,'F');doc.setFont('helvetica','bold');doc.setFontSize(19);doc.setTextColor(255,255,255);doc.text(t1,20,53);
@@ -312,7 +312,7 @@ function buildMelhoresPdf(){const lg=LG;const {jsPDF}=window.jspdf;const doc=new
 board.addEventListener('click',async e=>{const t=e.target.closest('[data-mt]');if(t){MTAB=t.dataset.mt;showMelhores();return}
   const b=e.target.closest('#mPdf');if(!b)return;const say2=x=>{const m=document.getElementById('rMsg');if(m)m.textContent=x};
   try{if(!READY){b.disabled=true;say2('Preparando o PDF…');await prep();b.disabled=false;if(!window.claude){say2('PDF pronto. Toque em Baixar PDF de novo para salvar ou enviar.');return}}
-    await savePdf(buildMelhoresPdf(),'Melhor competidor e competidora - Hott Metall.pdf',say2)}catch(err){b.disabled=false;say2('Não foi possível gerar o PDF. Verifique a conexão e tente de novo.')}});
+    await savePdf(buildMelhoresPdf(),({masc:'Melhor competidor',fem:'Melhor competidora',geral:'Ranking geral'})[MTAB]+' - Hott Metall.pdf',say2)}catch(err){b.disabled=false;say2('Não foi possível gerar o PDF. Verifique a conexão e tente de novo.')}});
 let fillTok=0;
 async function fillCh(){const tok=++fillTok;
   for(const c of CATS){if(!(c.id in CH)){await new Promise(r=>setTimeout(r,0));if(tok!==fillTok)return}const ch=chOf(c);
