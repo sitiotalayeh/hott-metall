@@ -437,31 +437,36 @@ async function savePdf(doc,name,say){
 }
 function buildReport(top,wCh,wAp){
   const lg=LG;const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});const W=210,H=doc.internal.pageSize.getHeight();
-  doc.setFillColor(74,11,8);doc.rect(0,0,W,46,'F');doc.setFillColor(143,23,18);doc.rect(0,44,W,2,'F');
-  if(lg){const h=30,w=h*lg.w/lg.h;doc.addImage(lg.d,'JPEG',(W-w)/2,6,w,h)}
-  doc.setTextColor(27,19,16);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Classificação do 1º Campeonato',W/2,60,{align:'center'});
-  doc.setFontSize(13);doc.setTextColor(142,27,20);doc.text('Todas as categorias · '+(top?'Top '+top:'Classificação completa'),W/2,68,{align:'center'});
-  let y=76;if(wCh){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(109,95,88);doc.text('Chance de título: brincadeira, estimativa por simulação da etapa final. Não é resultado oficial.',W/2,74,{align:'center',maxWidth:178});y=80}
-  const tint={1:[248,236,200],2:[232,235,239],3:[244,226,212]};let lastG='';
+  const tint={1:[248,236,200],2:[232,235,239],3:[244,226,212]};let first=true;
+  const band=()=>{doc.setFillColor(74,11,8);doc.rect(0,0,W,30,'F');doc.setFillColor(143,23,18);doc.rect(0,29,W,1.5,'F');
+    if(lg){const h=20,w=h*lg.w/lg.h;doc.addImage(lg.d,'JPEG',(W-w)/2,4.5,w,h)}};
   const foot=()=>{doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(109,95,88);doc.text('1º Campeonato Hott Metall · Organização Sítio Talayeh, Brasilândia-MS · '+(DATE?'Atualizado em '+DATE:''),W/2,H-10,{align:'center'})};
   for(const c of CATS){
     const rows=c.rows.map((r,i)=>[r,i]).filter(([r])=>!top||r[0]<=top);if(!rows.length)continue;
+    if(!first)doc.addPage();first=false;band();
     const ch=wCh?chOf(c):null,vo=wAp?votesOf(c):null;
-    const need=(c.grupo!==lastG?10:0)+10+8+Math.min(rows.length,3)*6.5;if(y+need>H-20){doc.addPage();y=18}
-    if(c.grupo!==lastG){lastG=c.grupo;doc.setFillColor(142,27,20);doc.rect(16,y,W-32,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(255);doc.text(c.grupo.toUpperCase(),19,y+5.6);y+=12}
-    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(27,19,16);doc.text(c.grupo+' · '+c.sub,16,y+4);y+=6;
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(109,95,88);
+    doc.text('Classificação do 1º Campeonato · '+(top?'Top '+top:'Classificação completa'),W/2,38,{align:'center'});
+    doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(142,27,20);doc.text(c.grupo.toUpperCase(),W/2,50,{align:'center'});
+    doc.setFontSize(28);doc.setTextColor(27,19,16);const nm=doc.splitTextToSize(c.sub,W-36);doc.text(nm,W/2,62,{align:'center'});
+    let y=62+(nm.length-1)*11+5;doc.setFillColor(142,27,20);doc.rect(W/2-20,y,40,1.4,'F');y+=6;
+    doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(109,95,88);
+    const sub=[c.rows.length+(c.rows.length===1?' pontuado':' pontuados'),c.base?c.base+(c.acum?'. '+c.acum:''):basis(c)].join(' · ');
+    const sl=doc.splitTextToSize(sub,W-40);doc.text(sl,W/2,y+3,{align:'center'});y+=sl.length*4.5+4;
+    if(ch){doc.setFontSize(8.5);doc.text('Chance de título: brincadeira, estimativa por simulação da etapa final. Não é resultado oficial.',W/2,y,{align:'center',maxWidth:178});y+=6}
     const [a,b]=cols(c);
     const head=[['Pos.',c.solo&&!c.cols?'Competidor':a].concat(c.solo?[]:[b]).concat(ETS(c)).concat(['Pontos']).concat(ch?['Chance']:[]).concat(vo?['Apostas']:[])];
     const body=rows.map(([r,i])=>[r[0]+'º',r[1]].concat(c.solo?[]:[r[2]]).concat(ETS(c).map((e,k)=>String(ev((r[4]||[])[k])))).concat([String(r[3])]).concat(ch?[hmPct(ch[i])]:[]).concat(vo?[String(vo[i])]:[]));
     const nE=ETS(c).length,pi=head[0].length-1-(ch?1:0)-(vo?1:0);
-    const cs={0:{cellWidth:13,halign:'center',fontStyle:'bold'},[pi]:{cellWidth:15,halign:'right',fontStyle:'bold'}};
-    for(let k=0;k<nE;k++)cs[pi-nE+k]={cellWidth:14,halign:'center',textColor:[109,95,88]};
-    if(ch)cs[pi+1]={cellWidth:16,halign:'right',textColor:[142,27,20],fontStyle:'bold'};if(vo)cs[pi+(ch?2:1)]={cellWidth:19,halign:'right'};
-    doc.autoTable({head,body,startY:y,margin:{left:16,right:16,bottom:18,top:16},theme:'plain',
-      styles:{font:'helvetica',fontSize:9,cellPadding:{top:1.4,bottom:1.4,left:2.5,right:2.5},textColor:[27,19,16],lineColor:[234,223,218],lineWidth:{bottom:.2}},
-      headStyles:{fillColor:[251,243,239],textColor:[109,95,88],fontStyle:'bold',fontSize:8.5},columnStyles:cs,
-      didParseCell:d=>{if(d.section==='body'){const p=rows[d.row.index][0][0];if(tint[p])d.cell.styles.fillColor=tint[p]}}});
-    y=doc.lastAutoTable.finalY+8;
+    const cs={0:{cellWidth:14,halign:'center',fontStyle:'bold'},[pi]:{cellWidth:17,halign:'right',fontStyle:'bold'}};
+    for(let k=0;k<nE;k++)cs[pi-nE+k]={cellWidth:15,halign:'center',textColor:[109,95,88]};
+    if(ch)cs[pi+1]={cellWidth:18,halign:'right',textColor:[142,27,20],fontStyle:'bold'};if(vo)cs[pi+(ch?2:1)]={cellWidth:19,halign:'right'};
+    const startPage=doc.internal.getNumberOfPages();
+    doc.autoTable({head,body,startY:y,margin:{left:14,right:14,bottom:18,top:42},theme:'plain',
+      styles:{font:'helvetica',fontSize:rows.length>30?9:10.5,cellPadding:{top:rows.length>30?1.5:2.3,bottom:rows.length>30?1.5:2.3,left:2.5,right:2.5},textColor:[27,19,16],lineColor:[234,223,218],lineWidth:{bottom:.2}},
+      headStyles:{fillColor:[142,27,20],textColor:255,fontStyle:'bold',fontSize:9.5},columnStyles:cs,
+      didParseCell:d=>{if(d.section==='body'){const p=rows[d.row.index][0][0];if(tint[p])d.cell.styles.fillColor=tint[p]}},
+      didDrawPage:()=>{if(doc.internal.getCurrentPageInfo().pageNumber>startPage){band();doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(27,19,16);doc.text(c.grupo+' · '+c.sub+' (continuação)',W/2,38,{align:'center'})}}});
   }
   const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);foot()}
   return doc;
