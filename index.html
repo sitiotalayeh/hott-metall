@@ -63,7 +63,6 @@ nav button span{font-size:13px;opacity:.7;white-space:nowrap}
 .pick{display:none}
 .pick{margin-bottom:22px}
 .pick label{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
-.pick select{width:100%;font:16px Inter,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 24px;border-bottom:3px solid var(--ink);padding-bottom:14px}
 .head small{display:block;font-size:14px;color:var(--sel);font-weight:600;margin-bottom:4px}
 .head h2{font-size:clamp(28px,3.6vw,40px)}
@@ -109,8 +108,25 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);font-size:13p
 .tog label,.ck{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;min-height:36px;cursor:pointer}
 .tog input,.ck input{width:20px;height:20px;accent-color:var(--sel);margin:0}
 td.apc{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
-.rep{border:1.5px solid var(--line);border-radius:12px;margin-bottom:22px;background:var(--soft)}
-.rep summary{cursor:pointer;font-weight:700;padding:12px 16px;min-height:44px;color:var(--sel)}
+.selbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:10px 14px;border:2px solid var(--sel);border-radius:12px;background:var(--bg);color:var(--ink);font:600 16px Inter,sans-serif;text-align:left;cursor:pointer}
+.selbtn small{display:block;font-size:12px;font-weight:700;color:var(--sel)}
+.selbtn svg{flex:none;width:20px;height:20px;stroke:var(--sel)}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(10,4,3,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.shIn{width:100%;max-width:560px;max-height:86vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+.shH{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:16px 0 10px;border-bottom:1px solid var(--line);z-index:1}
+.shH b{font:700 20px "Zilla Slab",Georgia,serif}
+.shH button{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:none;color:var(--ink);font:600 15px Inter,sans-serif}
+.gh{font:700 20px "Zilla Slab",Georgia,serif;color:var(--ink);margin:20px 0 4px;padding-bottom:4px;border-bottom:2px solid var(--sel)}
+.shL button,nav button.all{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:46px;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:16px/1.3 Inter,sans-serif;text-align:left;cursor:pointer}
+.shL button span{font-size:13px;opacity:.7}
+.shL button[aria-current=true]{background:var(--sel);color:#fff;font-weight:600}
+.shL button.all,nav button.all{margin-top:12px;border:2px solid var(--gold);font-weight:700;justify-content:center}
+nav button.all{margin:0 0 6px}
+nav button.all[aria-current=true]{background:var(--gold);color:#1b1310}
+.allc{margin-top:22px}
+.allc h4{margin:0 0 2px}
+.allc .chip{font-size:16px;color:var(--ink);text-decoration-color:var(--sel)}
 .repb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:0 16px 16px}
 .repb select{font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
 .sline{display:block;font-size:13px;color:var(--mute);margin-top:2px}
@@ -151,18 +167,12 @@ td.apc{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
 <main class="wrap">
   <nav id="nav" aria-label="Categorias"></nav>
   <div>
-    <div class="pick"><label for="sel">Categoria</label><select id="sel"></select></div>
-    <details class="rep" id="rep"><summary>Relatório de todas as categorias (PDF)</summary>
-      <div class="repb"><label for="rTop" class="ck">Mostrar</label><select id="rTop"><option value="3">Top 3</option><option value="5">Top 5</option><option value="10" selected>Top 10</option><option value="15">Top 15</option><option value="0">Todos</option></select>
-      <label class="ck"><input type="checkbox" id="rCh" checked>Chance de título</label>
-      <label class="ck" id="rApL" hidden><input type="checkbox" id="rAp" checked>Apostas do bolão</label>
-      <button class="pdf" id="rGo" type="button">Gerar relatório</button></div>
-      <p class="msg" id="rMsg" role="status" style="padding:0 16px 12px"></p>
-    </details>
+    <div class="pick"><label for="selBtn">Categoria</label><button class="selbtn" id="selBtn" type="button" aria-haspopup="dialog"><span id="selTxt">Escolha a categoria</span><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button></div>
     <section id="board" aria-live="polite"></section>
     <p class="note">Posições empatadas aparecem com o mesmo número. Toque no nome de uma categoria para ver a lista completa.</p>
   </div>
 </main>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="Escolha a categoria"><div class="shIn"><div class="shH"><b>Escolha a categoria</b><button id="shX" type="button">Fechar</button></div><div class="shL" id="shL"></div></div></div>
 <footer>1º Campeonato Hott Metall · Organização Sítio Talayeh, Brasilândia-MS · Classificação conforme rankings emitidos pela organização</footer>
 <script>
 {
@@ -171,54 +181,57 @@ let CATS=[],GROUPS=[],DATE='',TOTAL=3;const CH={};
 function hmRng(seed){let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19}
   let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hmChances(c,totalEtapas,seed){
+  // Linhas com o mesmo resultado em todas as etapas são tratadas como a mesma dupla
+  // (mesmo resultado na final e mesma chance: se a dupla vencer, os dois são campeões). A régua de pontos é por colocação (10, 9, 8...).
   const ets=c.etapas||[];const done=ets.length;const left=Math.max(0,(totalEtapas||3)-done);
   if(!left||!c.rows.length||!done)return null;
-  const ladders=[];for(let k=0;k<done;k++){const v=c.rows.map(r=>(r[4]||[])[k]).filter(x=>x!=null).sort((a,b)=>b-a);if(v.length)ladders.push(v)}
+  const ladders=[];for(let k=0;k<done;k++){const v=[...new Set(c.rows.map(r=>(r[4]||[])[k]).filter(x=>x!=null))].sort((a,b)=>b-a);if(v.length)ladders.push(v)}
   if(!ladders.length)return null;
   const maxL=Math.max(...ladders.map(l=>l[0]));
   const all=c.rows.flatMap(r=>(r[4]||[]).filter(x=>x!=null));const mu=all.reduce((s,x)=>s+x,0)/all.length;
-  const P=c.rows.map(r=>{const sc=(r[4]||[]).filter(x=>x!=null);const avg=(sc.reduce((s,x)=>s+x,0)+mu)/(sc.length+1);
-    return {tot:r[3],sc:(r[4]||[]).map(x=>x||0),w:Math.exp(0.32*avg/maxL*10)}});
-  const lead=Math.max(...P.map(p=>p.tot));
-  const alive=P.map(p=>p.tot+maxL*left>=lead);
-  const ph=3,phW=Math.exp(0.32*Math.min(...all)/maxL*10);
-  const rnd=hmRng(seed||c.id);const N=8000;const wins=new Array(P.length).fill(0);
-  const n=P.length;const idx=new Array(n+ph);
+  const tm=new Map();c.rows.forEach((r,i)=>{const k=JSON.stringify(r[4]||[]);if(!tm.has(k))tm.set(k,[]);tm.get(k).push(i)});
+  const T=[...tm.values()].map(ix=>{const r=c.rows[ix[0]];const sc=(r[4]||[]).filter(x=>x!=null);const avg=(sc.reduce((s,x)=>s+x,0)+mu)/(sc.length+1);
+    return {ix,tot:r[3],sc:(r[4]||[]).map(x=>x||0),w:Math.exp(0.32*avg/maxL*10)}});
+  const lead=Math.max(...T.map(p=>p.tot));
+  const ph=2,phW=Math.exp(0.32*Math.min(...all)/maxL*10);
+  const rnd=hmRng(seed||c.id);const N=10000;const n=T.length;const wins=new Array(n).fill(0);
+  function cmp(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return x-y}return 0}
   for(let s=0;s<N;s++){
-    const add=P.map(()=>[]);
+    const add=T.map(()=>[]);
     for(let e=0;e<left;e++){
       const lad=ladders[Math.floor(rnd()*ladders.length)];
-      // Plackett-Luce order via exponential race: key = -ln(u)/w, smaller first
-      const keys=[];for(let i=0;i<n;i++)keys.push([-Math.log(rnd())/P[i].w,i]);for(let j=0;j<ph;j++)keys.push([-Math.log(rnd())/phW,-1]);
+      const keys=[];for(let i=0;i<n;i++)keys.push([-Math.log(rnd())/T[i].w,i]);for(let j=0;j<ph;j++)keys.push([-Math.log(rnd())/phW,-1]);
       keys.sort((a,b)=>a[0]-b[0]);
       for(let k=0;k<keys.length;k++){const i=keys[k][1];if(i>=0)add[i].push(k<lad.length?lad[k]:0)}
     }
-    let best=-1,bk=null;
+    let best=[],bk=null;
     for(let i=0;i<n;i++){
-      const sc=P[i].sc.concat(add[i]);const tot=P[i].tot+add[i].reduce((a,b)=>a+b,0);
-      const key=[tot].concat(sc.slice().sort((a,b)=>b-a)).concat([sc.filter(x=>x>0).length,rnd()]);
-      if(!bk||cmp(key,bk)>0){bk=key;best=i}
+      const sc=T[i].sc.concat(add[i]);const tot=T[i].tot+add[i].reduce((a,b)=>a+b,0);
+      const key=[tot].concat(sc.slice().sort((a,b)=>b-a)).concat([sc.filter(x=>x>0).length]);
+      const d=bk?cmp(key,bk):1;if(d>0){bk=key;best=[i]}else if(d===0)best.push(i)
     }
-    wins[best]++;
+    for(const i of best)wins[i]+=1/best.length;
   }
-  function cmp(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return x-y}return 0}
-  return P.map((p,i)=>alive[i]?wins[i]/N:0);
+  const out=new Array(c.rows.length).fill(0);
+  T.forEach((p,i)=>{const v=p.tot+maxL*left>=lead?wins[i]/N:0;for(const r of p.ix)out[r]=v});
+  return out;
 }
-function hmPct(p){if(p==null)return '';if(p<=0)return '0%';if(p<0.005)return '<1%';if(p>0.995&&p<1)return '>99%';return Math.round(p*100)+'%'}
+function hmPct(p){if(p==null)return '';if(p<=0)return '0%';if(p<0.001)return '<0,1%';if(p>0.999&&p<1)return '>99,9%';return (p*100).toFixed(1).replace('.',',')+'%'}
 /* HM_SIM_END */
 const chOf=c=>c.id in CH?CH[c.id]:(CH[c.id]=hmChances(c,TOTAL,c.id+'|'+DATE));
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-const nav=document.getElementById('nav'),sel=document.getElementById('sel'),board=document.getElementById('board'),q=document.getElementById('q');
+const nav=document.getElementById('nav'),shL=document.getElementById('shL'),sheet=document.getElementById('sheet'),selTxt=document.getElementById('selTxt'),board=document.getElementById('board'),q=document.getElementById('q');
 let cur='';
-let OPT={ch:true,ap:true};try{Object.assign(OPT,JSON.parse(localStorage.getItem('hm-opt')||'{}'))}catch(e){}
+let OPT={ch:true,ap:true,top:3};let VIEW='';try{Object.assign(OPT,JSON.parse(localStorage.getItem('hm-opt')||'{}'))}catch(e){}
 const hasAp=()=>!!(BOL&&(BOL.apostas||[]).length);
 function votesOf(c){if(!hasAp())return null;const m=new Map();for(const a of BOL.apostas){const k=a.p&&a.p[c.id];if(k)m.set(k,(m.get(k)||0)+1)}return c.rows.map(r=>m.get(r[1]+'|'+r[2])||0)}
 const togs=()=>`<div class="tog"><label><input type="checkbox" id="tCh"${OPT.ch?' checked':''}>Mostrar chance de título</label>${hasAp()?`<label><input type="checkbox" id="tAp"${OPT.ap?' checked':''}>Mostrar apostas do bolão</label>`:''}</div>`;
 
 function lists(){
 nav.innerHTML=GROUPS.map(g=>`<h3>${esc(g)}</h3>`+CATS.filter(c=>c.grupo===g).map(c=>`<button data-id="${esc(c.id)}">${esc(c.sub)}<span>${c.rows.length}</span></button>`).join('')).join('');
-sel.innerHTML=GROUPS.map(g=>`<optgroup label="${esc(g.toUpperCase())}">`+CATS.filter(c=>c.grupo===g).map(c=>`<option value="${esc(c.id)}">${esc(c.grupo)} · ${esc(c.sub)}</option>`).join('')+'</optgroup>').join('');
+nav.insertAdjacentHTML('afterbegin','<button class="all" data-id="todas">Todas as categorias</button>');
+shL.innerHTML='<button class="all" data-id="todas">Todas as categorias</button>'+GROUPS.map(g=>`<h3 class="gh">${esc(g)}</h3>`+CATS.filter(c=>c.grupo===g).map(c=>`<button data-id="${esc(c.id)}">${esc(c.sub)}<span>${c.rows.length}</span></button>`).join('')).join('');
 }
 
 const basis=c=>c.solo?'Pontuação individual por competidor':c.conj?'Pontuação por conjunto (cavaleiro + cavalo)':'Pontuação por cavalo';
@@ -236,12 +249,27 @@ function showCat(id){
   <p class="basis">${basisLine(c)}</p>${ch0||hasAp()?togs():''}
   <div class="scroll"><table class="stack"><thead><tr><th>Pos.</th><th>${c.solo?(c.cols?a:'Competidor'):a}</th>${c.solo?'':`<th>${b}</th>`}${ETS(c).map(e=>`<th class="n et">${esc(e)}</th>`).join('')}<th class="n">Pontos</th>${ch?'<th class="n chc">Chance de título</th>':''}${vo?'<th class="n apc">Apostas</th>':''}</tr></thead><tbody>
   ${c.rows.map((r,ri)=>`<tr${pcls(r[0])}><td class="c0"><span class="pos">${r[0]}º</span></td><td class="who">${esc(r[1])}</td>${c.solo?'':`<td class="hor">${esc(r[2])}</td>`}${ETS(c).map((e,i)=>`<td class="n et">${ev((r[4]||[])[i])}</td>`).join('')}${ETS(c).length?`<td class="ets">${ETS(c).map((e,i)=>esc(e)+' '+ev((r[4]||[])[i])).join(' · ')}${ch?` · <b class="chm">Chance ${hmPct(ch[ri])}</b>`:''}${vo?` · ${vo[ri]} ${vo[ri]===1?'aposta':'apostas'}`:''}</td>`:(vo?`<td class="ets">${vo[ri]} ${vo[ri]===1?'aposta':'apostas'}</td>`:'')}<td class="n pts">${r[3]}</td>${ch?`<td class="n chc"><span class="chv${ch[ri]>0?'':' z'}">${hmPct(ch[ri])}</span><i class="bar" style="width:${Math.round(ch[ri]*100)}%"></i></td>`:''}${vo?`<td class="n apc">${vo[ri]}</td>`:''}</tr>`).join('')}
-  </tbody></table></div>${ch?'<p class="chnote"><b>Chance de título</b> é só uma brincadeira, não é resultado oficial. É uma estimativa por simulação da etapa final, que considera que todos que já pontuaram vão correr a final e leva em conta o desempenho de cada um nas etapas anteriores. 0% significa que, mesmo vencendo a final, já não alcança o líder.</p>':''}`;
-  for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-current',b.dataset.id===c.id);
-  sel.value=c.id;
+  </tbody></table></div>${ch?'<p class="chnote"><b>Chance de título</b> é só uma brincadeira, não é resultado oficial. É uma estimativa por simulação da etapa final, que considera que todos que já pontuaram vão correr a final e leva em conta o desempenho de cada um nas etapas anteriores. Quem tem exatamente os mesmos resultados em todas as etapas é tratado como dupla: corre junto na simulação e tem a mesma chance. 0% significa que, mesmo vencendo a final, já não alcança o líder.</p>':''}`;
+  mark(c.id,c.grupo+' · '+c.sub);VIEW='cat';
   try{localStorage.setItem('hm-cat',c.id)}catch(e){}
 }
 
+function mark(id,txt){for(const b of document.querySelectorAll('nav button,.shL button'))b.setAttribute('aria-current',b.dataset.id===id);selTxt.textContent=txt}
+function showAll(){
+  const top=OPT.top;
+  const tops=[3,5,10,15,0].map(n=>`<option value="${n}"${n===top?' selected':''}>${n?'Top '+n:'Todos'}</option>`).join('');
+  board.innerHTML=`<div class="head"><div><small>Visão geral</small><h2>Todas as categorias</h2></div><div class="acts"><button class="pdf" id="rGo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>Baixar PDF</button></div></div><p class="msg" id="rMsg" role="status"></p>
+  <div class="repb" style="padding:12px 0 0"><label class="ck" for="rTop">Mostrar</label><select id="rTop">${tops}</select></div>${togs()}
+  ${GROUPS.map(g=>`<h3 class="bsub">${esc(g)}</h3>`+CATS.filter(c=>c.grupo===g).map(c=>{
+    const rows=c.rows.map((r,i)=>[r,i]).filter(([r])=>!top||r[0]<=top);const vo=OPT.ap?votesOf(c):null;const [a,b]=cols(c);
+    return `<div class="allc"><h4><button class="chip" data-id="${esc(c.id)}">${esc(c.sub)}</button></h4><div class="scroll"><table class="stack"><thead><tr><th>Pos.</th><th>${c.solo?(c.cols?a:'Competidor'):a}</th>${c.solo?'':`<th>${b}</th>`}<th class="n">Pontos</th>${OPT.ch?'<th class="n chc">Chance</th>':''}${vo?'<th class="n apc">Apostas</th>':''}</tr></thead><tbody>${rows.map(([r,i])=>`<tr${pcls(r[0])}><td class="c0"><span class="pos">${r[0]}º</span></td><td class="who">${esc(r[1])}</td>${c.solo?'':`<td class="hor">${esc(r[2])}</td>`}${OPT.ch||vo?`<td class="ets">${OPT.ch?`<b class="chm" data-cx="${esc(c.id)}:${i}"></b>`:''}${OPT.ch&&vo?' · ':''}${vo?vo[i]+(vo[i]===1?' aposta':' apostas'):''}</td>`:''}<td class="n pts">${r[3]}</td>${OPT.ch?`<td class="n chc"><span class="chv" data-c="${esc(c.id)}:${i}"></span></td>`:''}${vo?`<td class="n apc">${vo[i]}</td>`:''}</tr>`).join('')}</tbody></table></div></div>`}).join('')).join('')}`;
+  mark('todas','Todas as categorias');VIEW='todas';
+  if(OPT.ch)fillCh();
+}
+let fillTok=0;
+async function fillCh(){const tok=++fillTok;
+  for(const c of CATS){if(!(c.id in CH)){await new Promise(r=>setTimeout(r,0));if(tok!==fillTok)return}const ch=chOf(c);
+    for(const e of board.querySelectorAll(`[data-c^="${CSS.escape(c.id)}:"],[data-cx^="${CSS.escape(c.id)}:"]`)){const i=+(e.dataset.c||e.dataset.cx).split(':').pop();const v=ch?hmPct(ch[i]):'';e.textContent=e.dataset.cx?(v?'Chance '+v:''):v;if(e.dataset.c)e.classList.toggle('z',!(ch&&ch[i]>0))}}}
 function showSearch(raw){
   const t=norm(raw.trim());
   const hits=[];
@@ -252,8 +280,8 @@ function showSearch(raw){
   :`<p class="empty">Nenhum cavaleiro ou cavalo encontrado com esse nome nas categorias publicadas.</p>`);
 }
 
-function go(id){q.value='';if(location.hash!=='#'+id)location.hash=id;else showCat(id)}
-function route(){if(!CATS.length)return;const h=location.hash.slice(1);if(q.value.trim().length>=2)return;if(h==='bolao'&&BOL){showBolao();return}showCat(CATS.some(c=>c.id===h)?h:cur)}
+function go(id){q.value='';if(location.hash!=='#'+id)location.hash=id;else route()}
+function route(){if(!CATS.length)return;const h=location.hash.slice(1);if(q.value.trim().length>=2)return;if(h==='bolao'&&BOL){showBolao();return}if(h==='todas'){showAll();return}showCat(CATS.some(c=>c.id===h)?h:cur)}
 
 /* ---------- Bolão ---------- */
 let BOL=null;
@@ -290,11 +318,11 @@ function showBolao(){
   const tor=aps.length?`<h3 class="bsub">Torcida</h3><p class="basis">${aps.length} ${aps.length===1?'aposta registrada':'apostas registradas'}. Os mais votados em cada disputa:</p><div class="tor">${torBox('Melhor competidor',tally(a=>a.mc),x=>x)}${torBox('Melhor competidora',tally(a=>a.mf),x=>x)}${CATS.map(c=>torBox(c.grupo+' · '+c.sub,tally(a=>a.p&&a.p[c.id]),k=>names.get(c.id+'#'+k)||k.replace('|',' · '))).join('')}</div><details class="bnames"><summary>Quem já apostou</summary><p>${aps.map(a=>esc(a.n)+(a.c?' ('+esc(a.c)+')':'')).join(', ')}</p></details>`:'';
   board.innerHTML=`<div class="head"><div><small>Brincadeira entre os competidores</small><h2>Bolão do campeonato</h2></div></div>
   <p class="bintro">${open?'Escolha quem você acha que vai ser campeão de cada categoria e o melhor competidor e a melhor competidora do campeonato. Não precisa palpitar em todas. Ao enviar, abre o WhatsApp com a sua aposta pronta para mandar para a organização.':'Veja abaixo a torcida de cada categoria.'}</p>${form}${rank}${tor}`;
-  for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-current',false);
+  mark('bolao','Bolão do campeonato');VIEW='bolao';
   bCount();
 }
 function bCount(){const e=document.getElementById('bCount');if(e){const n=Object.keys(DRAFT).filter(k=>k.startsWith('c:')&&DRAFT[k]).length;e.textContent=n?n+(n===1?' categoria escolhida':' categorias escolhidas'):''}}
-board.addEventListener('change',e=>{const t=e.target;if(t.id==='tCh'||t.id==='tAp'){OPT[t.id==='tCh'?'ch':'ap']=t.checked;try{localStorage.setItem('hm-opt',JSON.stringify(OPT))}catch(x){}q.value.trim().length>=2?showSearch(q.value):showCat(cur);return}if(!t.dataset||!t.dataset.k)return;DRAFT[t.dataset.k]=t.value;if(t.tagName==='SELECT')t.classList.toggle('on',!!t.value);saveDraft();bCount()});
+board.addEventListener('change',e=>{const t=e.target;if(t.id==='tCh'||t.id==='tAp'){OPT[t.id==='tCh'?'ch':'ap']=t.checked;try{localStorage.setItem('hm-opt',JSON.stringify(OPT))}catch(x){}q.value.trim().length>=2?showSearch(q.value):VIEW==='todas'?showAll():showCat(cur);return}if(t.id==='rTop'){OPT.top=+t.value;try{localStorage.setItem('hm-opt',JSON.stringify(OPT))}catch(x){}showAll();return}if(!t.dataset||!t.dataset.k)return;DRAFT[t.dataset.k]=t.value;if(t.tagName==='SELECT')t.classList.toggle('on',!!t.value);saveDraft();bCount()});
 board.addEventListener('input',e=>{const t=e.target;if(t.tagName==='INPUT'&&t.dataset.k){DRAFT[t.dataset.k]=t.value;saveDraft()}});
 board.addEventListener('click',e=>{if(!e.target.closest('#bSend'))return;
   const m=document.getElementById('bMsg');const n=(DRAFT.bN||'').trim();
@@ -396,16 +424,20 @@ function buildReport(top,wCh,wAp){
   return doc;
 }
 const rMsg=t=>{document.getElementById('rMsg').textContent=t};
-document.getElementById('rGo').addEventListener('click',async()=>{
-  const btn=document.getElementById('rGo');const top=+document.getElementById('rTop').value;const wCh=document.getElementById('rCh').checked,wAp=hasAp()&&document.getElementById('rAp').checked;
+board.addEventListener('click',async e=>{if(!e.target.closest('#rGo'))return;
+  const btn=document.getElementById('rGo');const top=OPT.top,wCh=OPT.ch,wAp=hasAp()&&OPT.ap;
   try{
-    if(!READY||(wCh&&CATS.some(c=>!(c.id in CH)))){btn.disabled=true;rMsg('Preparando o relatório…');await prep();for(const c of CATS){if(wCh&&!(c.id in CH)){chOf(c);await new Promise(r=>setTimeout(r,0))}}btn.disabled=false;if(!window.claude){rMsg('Relatório pronto. Toque em Gerar relatório de novo para salvar ou enviar.');return}}
+    if(!READY||(wCh&&CATS.some(c=>!(c.id in CH)))){btn.disabled=true;rMsg('Preparando o relatório…');await prep();for(const c of CATS){if(wCh&&!(c.id in CH)){chOf(c);await new Promise(r=>setTimeout(r,0))}}btn.disabled=false;if(!window.claude){rMsg('Relatório pronto. Toque em Baixar PDF de novo para salvar ou enviar.');return}}
     const doc=buildReport(top,wCh,wAp);rMsg('');
     await savePdf(doc,'Classificacao Hott Metall - '+(top?'Top '+top:'completa')+'.pdf',rMsg);
   }catch(e){btn.disabled=false;rMsg('Não foi possível gerar o relatório. Verifique a conexão e tente de novo.')}
 });
-sel.addEventListener('change',()=>go(sel.value));
-q.addEventListener('input',()=>{q.value.trim().length>=2?showSearch(q.value):showCat(cur)});
+document.getElementById('selBtn').addEventListener('click',()=>{sheet.hidden=false;const c=shL.querySelector('[aria-current=true]');if(c)c.scrollIntoView({block:'center'})});
+const closeSheet=()=>{sheet.hidden=true};
+document.getElementById('shX').addEventListener('click',closeSheet);
+sheet.addEventListener('click',e=>{if(e.target===sheet)return closeSheet();const b=e.target.closest('button[data-id]');if(b){closeSheet();go(b.dataset.id)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)closeSheet()});
+q.addEventListener('input',()=>{q.value.trim().length>=2?showSearch(q.value):route()});
 window.addEventListener('hashchange',route);
 
 fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
@@ -416,7 +448,7 @@ fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;re
   try{const s=localStorage.getItem('hm-cat');if(s&&CATS.some(c=>c.id===s))cur=s}catch(e){}
   route();
   fetch('apostas.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b=>{if(!b||(!b.aberto&&!(b.apostas||[]).length))return;BOL=b;
-    const l=document.getElementById('bolink');l.hidden=false;if(!b.aberto)l.textContent='Bolão: veja a torcida';document.getElementById('rApL').hidden=!hasAp();if(q.value.trim().length>=2)showSearch(q.value);else route()}).catch(()=>{});
+    const l=document.getElementById('bolink');l.hidden=false;if(!b.aberto)l.textContent='Bolão: veja a torcida';if(q.value.trim().length>=2)showSearch(q.value);else route()}).catch(()=>{});
 }).catch(()=>{document.getElementById('date').textContent='';board.innerHTML='<p class="empty">Não foi possível carregar a classificação. Verifique a conexão e atualize a página.</p>'});
 }
 </script>
