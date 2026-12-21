@@ -18,7 +18,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="Classificação do 1º Campeonato Hott Metall">
-<meta name="claude:search" content="Página de consulta da classificação do 1º Campeonato Hott Metall, com o ranking de cada categoria. O visitante escolhe a categoria numa lista, busca pelo nome do cavaleiro ou do cavalo e pode baixar a classificação da categoria em PDF. Visual de quadro de resultados de arena, com as logos do evento e do organizador no topo, faixa vermelha escura e tabelas de posições e pontos.">
+<meta name="claude:search" content="Página de consulta da classificação do 1º Campeonato Hott Metall, com o ranking de cada categoria. O visitante escolhe a categoria numa lista, busca pelo nome do cavaleiro ou do cavalo e pode baixar a classificação da categoria em PDF e participar do bolão, apostando nos campeões. Visual de quadro de resultados de arena, com as logos do evento e do organizador no topo, faixa vermelha escura e tabelas de posições e pontos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -105,6 +105,24 @@ mark{background:color-mix(in srgb,var(--gold) 45%,transparent);color:inherit;bor
 footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);font-size:13px;color:var(--mute);text-align:center}
 @media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:20px}nav{display:none}.pick{display:block}}
 @media(max-width:600px){th,td{padding:10px 6px}td.pts{font-size:19px}.pos{min-width:38px;height:32px;font-size:14px}td.hor{font-size:14px}table.stack thead{display:none}table.stack tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}table.stack td{border:0;padding:2px 0}table.stack td.c0{grid-row:1/span 3;align-self:center}table.stack td.et{display:none}table.stack td.chc{display:none}table.stack td.ets{display:block;grid-column:2;font-size:13px;color:var(--mute)}table.stack td.who{grid-column:2}table.stack td.hor{grid-column:2;grid-row:2}table.stack td.pts{grid-column:3;grid-row:1/span 3;align-self:center}table.stack td.cat{grid-column:1/-1;padding-bottom:4px}}
+.bolink{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:0 18px;border-radius:22px;background:var(--gold);color:#1b1310;font:700 15px Inter,sans-serif;text-decoration:none}
+.bolink:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.bintro{margin:14px 0 0;max-width:64ch}
+.bform{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 20px;margin-top:8px}
+.bform label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:14px 0 6px}
+.bform input,.bform select{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
+.bform select.on{border-color:var(--sel)}
+.bform input:focus-visible,.bform select:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+.bstar{background:var(--soft);border-radius:14px;padding:4px 16px 16px;margin-top:18px}
+.bsub{font:700 20px "Zilla Slab",Georgia,serif;margin:28px 0 0;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.bgo{position:sticky;bottom:0;background:var(--bg);padding:14px 0;margin-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.tor{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px 24px;margin-top:12px}
+.tor h4{margin:0 0 6px;font:600 14px Inter,sans-serif}
+.tor ol{list-style:none;margin:0;padding:0}
+.tor li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px;padding:3px 0}
+.tor li i{grid-column:1/-1;display:block;height:4px;border-radius:2px;background:var(--sel);opacity:.55}
+.tor li b{font-variant-numeric:tabular-nums}
+.bnames{font-size:14px;color:var(--mute);margin-top:8px}
 @media(prefers-reduced-motion:no-preference){#board{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
 </head>
@@ -119,6 +137,7 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);font-size:13p
     <input id="q" type="search" placeholder="Buscar cavaleiro ou cavalo" aria-label="Buscar cavaleiro ou cavalo" autocomplete="off">
   </div>
   <p class="date" id="date">Carregando a classificação…</p>
+  <a class="bolink" id="bolink" href="#bolao" hidden>Bolão: faça sua aposta</a>
 </header>
 <main class="wrap">
   <nav id="nav" aria-label="Categorias"></nav>
@@ -213,7 +232,59 @@ function showSearch(raw){
 }
 
 function go(id){q.value='';if(location.hash!=='#'+id)location.hash=id;else showCat(id)}
-function route(){if(!CATS.length)return;const h=location.hash.slice(1);if(q.value.trim().length>=2)return;showCat(CATS.some(c=>c.id===h)?h:cur)}
+function route(){if(!CATS.length)return;const h=location.hash.slice(1);if(q.value.trim().length>=2)return;if(h==='bolao'&&BOL){showBolao();return}showCat(CATS.some(c=>c.id===h)?h:cur)}
+
+/* ---------- Bolão ---------- */
+let BOL=null;
+const pField=c=>c.solo?1:(c.tipo==='ANIMAL'||(!c.tipo&&!c.conj))?2:1;
+const rKey=r=>r[1]+'|'+r[2];
+const rLabel=(c,r)=>c.solo?r[1]:r[1]+' · '+r[2];
+function people(){const m=new Map();for(const c of CATS)for(const r of c.rows)for(const n of String(r[pField(c)]).split(' · ')){const s=n.trim();if(!s)continue;const k=norm(s);if(!m.has(k)||/[^\x00-\x7f]/.test(s))m.set(k,s)}
+  return [...m.values()].sort((a,b)=>a.localeCompare(b,'pt'))}
+const b64u=s=>{const u=new TextEncoder().encode(s);let t='';for(const x of u)t+=String.fromCharCode(x);return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const finished=c=>(c.etapas||[]).length>=TOTAL;
+let DRAFT={};try{DRAFT=JSON.parse(localStorage.getItem('hm-bolao')||'{}')||{}}catch(e){}
+const saveDraft=()=>{try{localStorage.setItem('hm-bolao',JSON.stringify(DRAFT))}catch(e){}};
+function tally(get){const m=new Map();for(const a of BOL.apostas||[]){const v=get(a);if(v)m.set(v,(m.get(v)||0)+1)}return [...m.entries()].sort((a,b)=>b[1]-a[1])}
+function torBox(title,list,lab){if(!list.length)return '';const top=list[0][1];
+  return `<div><h4>${esc(title)}</h4><ol>${list.slice(0,3).map(([k,n])=>`<li><span>${esc(lab(k))}</span><b>${n}</b><i style="width:${Math.round(n/top*100)}%"></i></li>`).join('')}</ol></div>`}
+function showBolao(){
+  const PE=people(),aps=BOL.apostas||[],open=!!BOL.aberto;
+  const opt=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</option>`;
+  const pSel=(id,lab)=>`<label for="${id}">${lab}</label><select id="${id}" data-k="${id}"${DRAFT[id]?' class="on"':''}>${opt('','Escolha…')}${PE.map(n=>opt(n,n,DRAFT[id]===n)).join('')}</select>`;
+  const form=open?`<div class="bstar"><div class="bform"><div><label for="bN">Seu nome</label><input id="bN" data-k="bN" autocomplete="name" value="${esc(DRAFT.bN||'')}"></div><div><label for="bC">Cidade</label><input id="bC" data-k="bC" value="${esc(DRAFT.bC||'')}"></div>
+    <div>${pSel('bMC','Melhor competidor')}</div><div>${pSel('bMF','Melhor competidora')}</div></div></div>
+    ${GROUPS.map(g=>`<h3 class="bsub">${esc(g)}</h3><div class="bform">`+CATS.filter(c=>c.grupo===g).map(c=>{const k='c:'+c.id;
+      return `<div><label for="b_${esc(c.id)}">${esc(c.sub)}</label><select id="b_${esc(c.id)}" data-k="${esc(k)}"${DRAFT[k]?' class="on"':''}>${opt('','Sem palpite')}${c.rows.map(r=>opt(rKey(r),r[0]+'º '+rLabel(c,r)+' ('+r[3]+' pts)',DRAFT[k]===rKey(r))).join('')}</select></div>`}).join('')+'</div>').join('')}
+    <div class="bgo"><button class="pdf" id="bSend" type="button">Enviar aposta pelo WhatsApp</button><span class="count" id="bCount"></span><p class="msg" id="bMsg" role="status"></p></div>`
+    :`<p class="empty">As apostas estão encerradas.</p>`;
+  const fin=CATS.filter(finished);const res=BOL.resultado||{};
+  let rank='';
+  if(aps.length&&(fin.length||res.mc||res.mf)){
+    const champ=new Map(fin.map(c=>[c.id,new Set(c.rows.filter(r=>r[0]===1).map(rKey))]));
+    const sc=aps.map(a=>{let p=0;for(const [id,s] of champ)if(a.p&&s.has(a.p[id]))p++;if(res.mc&&norm(a.mc||'')===norm(res.mc))p++;if(res.mf&&norm(a.mf||'')===norm(res.mf))p++;return [a.n,p]}).sort((x,y)=>y[1]-x[1]);
+    let pos=0,last=null;rank=`<h3 class="bsub">Ranking do bolão</h3><p class="basis">1 ponto por acerto de campeão de categoria e por acerto de melhor competidor e competidora.</p><div class="scroll"><table><thead><tr><th>Pos.</th><th>Apostador</th><th class="n">Acertos</th></tr></thead><tbody>${sc.map((s,i)=>{if(s[1]!==last){pos=i+1;last=s[1]}return `<tr${pcls(pos)}><td><span class="pos">${pos}º</span></td><td class="who">${esc(s[0])}</td><td class="n pts">${s[1]}</td></tr>`}).join('')}</tbody></table></div>`;
+  }
+  const names=new Map(CATS.flatMap(c=>c.rows.map(r=>[c.id+'#'+rKey(r),rLabel(c,r)])));
+  const tor=aps.length?`<h3 class="bsub">Torcida</h3><p class="basis">${aps.length} ${aps.length===1?'aposta registrada':'apostas registradas'}. Os mais votados em cada disputa:</p><div class="tor">${torBox('Melhor competidor',tally(a=>a.mc),x=>x)}${torBox('Melhor competidora',tally(a=>a.mf),x=>x)}${CATS.map(c=>torBox(c.grupo+' · '+c.sub,tally(a=>a.p&&a.p[c.id]),k=>names.get(c.id+'#'+k)||k.replace('|',' · '))).join('')}</div><details class="bnames"><summary>Quem já apostou</summary><p>${aps.map(a=>esc(a.n)+(a.c?' ('+esc(a.c)+')':'')).join(', ')}</p></details>`:'';
+  board.innerHTML=`<div class="head"><div><small>Brincadeira entre os competidores</small><h2>Bolão do campeonato</h2></div></div>
+  <p class="bintro">${open?'Escolha quem você acha que vai ser campeão de cada categoria e o melhor competidor e a melhor competidora do campeonato. Não precisa palpitar em todas. Ao enviar, abre o WhatsApp com a sua aposta pronta para mandar para a organização.':'Veja abaixo a torcida de cada categoria.'}</p>${form}${rank}${tor}`;
+  for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-current',false);
+  bCount();
+}
+function bCount(){const e=document.getElementById('bCount');if(e){const n=Object.keys(DRAFT).filter(k=>k.startsWith('c:')&&DRAFT[k]).length;e.textContent=n?n+(n===1?' categoria escolhida':' categorias escolhidas'):''}}
+board.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.k)return;DRAFT[t.dataset.k]=t.value;if(t.tagName==='SELECT')t.classList.toggle('on',!!t.value);saveDraft();bCount()});
+board.addEventListener('input',e=>{const t=e.target;if(t.tagName==='INPUT'&&t.dataset.k){DRAFT[t.dataset.k]=t.value;saveDraft()}});
+board.addEventListener('click',e=>{if(!e.target.closest('#bSend'))return;
+  const m=document.getElementById('bMsg');const n=(DRAFT.bN||'').trim();
+  if(n.length<3){m.textContent='Escreva seu nome.';document.getElementById('bN').focus();return}
+  const p={},lines=[];for(const c of CATS){const k=DRAFT['c:'+c.id];const i=k?c.rows.findIndex(r=>rKey(r)===k):-1;if(i>=0){p[c.id]=i;lines.push(c.nome+': '+rLabel(c,c.rows[i]))}}
+  if(!lines.length&&!DRAFT.bMC&&!DRAFT.bMF){m.textContent='Escolha pelo menos um palpite.';return}
+  const pay={v:1,d:DATE,n,c:(DRAFT.bC||'').trim(),mc:DRAFT.bMC||'',mf:DRAFT.bMF||'',p};
+  const txt=['BOLÃO HOTT METALL','Nome: '+n+(pay.c?' ('+pay.c+')':''),'','Melhor competidor: '+(pay.mc||'—'),'Melhor competidora: '+(pay.mf||'—'),'',...lines,'','Código da aposta (não apague):','HMB1.'+b64u(JSON.stringify(pay))].join('\n');
+  m.textContent='Abrindo o WhatsApp… Depois é só tocar em enviar.';
+  location.href='https://wa.me/'+String(BOL.whats||'').replace(/\D/g,'')+'?text='+encodeURIComponent(txt);
+});
 
 nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.id)});
 board.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(b.dataset.id);if(e.target.closest('#pdf'))makePdf()});
@@ -281,6 +352,8 @@ fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;re
   lists();cur=CATS[0].id;
   try{const s=localStorage.getItem('hm-cat');if(s&&CATS.some(c=>c.id===s))cur=s}catch(e){}
   route();
+  fetch('apostas.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b=>{if(!b||(!b.aberto&&!(b.apostas||[]).length))return;BOL=b;
+    const l=document.getElementById('bolink');l.hidden=false;if(!b.aberto)l.textContent='Bolão: veja a torcida';if(location.hash==='#bolao')route()}).catch(()=>{});
 }).catch(()=>{document.getElementById('date').textContent='';board.innerHTML='<p class="empty">Não foi possível carregar a classificação. Verifique a conexão e atualize a página.</p>'});
 }
 </script>

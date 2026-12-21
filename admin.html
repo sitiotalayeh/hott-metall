@@ -21,6 +21,7 @@ h2{font:700 21px "Zilla Slab",Georgia,serif;margin:0 0 8px}
 p{margin:0 0 12px}
 .mute{color:var(--mute);font-size:14px}
 label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
+textarea{width:100%;font:15px Inter,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 input[type=password],input[type=text]{width:100%;font:16px Inter,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
 input:focus{outline:2px solid var(--sel);outline-offset:1px}
 button,.file{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:10px;border:0;background:var(--sel);color:#fff;font:600 16px Inter,sans-serif;cursor:pointer;margin-top:14px}
@@ -85,6 +86,21 @@ details{margin-top:6px}summary{cursor:pointer;font-weight:600}
     <h2>Categorias no site</h2>
     <p class="mute" id="cInfo"></p>
     <div id="cList"></div>
+  </section>
+  <section>
+    <h2>Bolão</h2>
+    <p class="mute">As apostas chegam no seu WhatsApp com um código. Cole as mensagens aqui para guardar no site. Pode colar várias de uma vez, ou a conversa inteira exportada.</p>
+    <label for="bW">Seu WhatsApp para receber as apostas (com DDD)</label><input id="bW" type="text" inputmode="tel" placeholder="67 99999-9999">
+    <div class="row"><input id="bOpen" type="checkbox"><label for="bOpen">Apostas abertas</label></div>
+    <button id="bCfg" class="sec" type="button">Salvar configuração do bolão</button>
+    <p class="msg" id="bCMsg"></p>
+    <label for="bTxt">Mensagens recebidas</label><textarea id="bTxt" rows="6"></textarea>
+    <button id="bRead" class="sec" type="button">Ler apostas</button>
+    <div id="bRes"></div>
+    <button id="bSave" type="button" class="hide">Guardar apostas no site</button>
+    <p class="msg" id="bMsg"></p>
+    <p class="mute" id="bInfo"></p>
+    <div id="bList"></div>
   </section>
   <details><summary>Trocar senha</summary>
     <label for="nP1">Nova senha (mínimo 10 caracteres)</label><input id="nP1" type="password" autocomplete="new-password">
@@ -243,8 +259,40 @@ $('lGo').onclick=login;$('lP').onkeydown=e=>{if(e.key==='Enter')login()};
 async function enter(){
   const d=await getFile('data.json',true);
   DATA=d?JSON.parse(d.text):{atualizado:'',cats:[]};DSHA=d?d.sha:null;
-  $('dt').value=DATA.atualizado||'';PENDING=[];renderRes();renderList();show('vMain');
+  $('dt').value=DATA.atualizado||'';PENDING=[];renderRes();renderList();
+  const b=await getFile('apostas.json',true);BOL=b?JSON.parse(b.text):{aberto:false,whats:'',apostas:[]};BSHA=b?b.sha:null;
+  $('bW').value=BOL.whats||'';$('bOpen').checked=!!BOL.aberto;renderBol();show('vMain');
 }
+/* ---------- Bolão ---------- */
+let BOL=null,BSHA=null,BNEW=[];
+const normN=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const rKey=r=>r[1]+'|'+r[2];
+async function saveBol(next,what){const cur=await getFile('apostas.json',true);const base=cur?JSON.parse(cur.text):{apostas:[]};BSHA=cur?cur.sha:null;
+  const out=next(base);BSHA=await putFile('apostas.json',JSON.stringify(out),BSHA,what);BOL=out;renderBol()}
+function renderBol(){const a=BOL.apostas||[];$('bInfo').textContent=a.length?`${a.length} aposta(s) guardada(s) no site.`:'Nenhuma aposta guardada ainda.';
+  $('bList').innerHTML=a.length?'<table><thead><tr><th>Apostador</th><th class="n">Palpites</th><th></th></tr></thead><tbody>'+a.map((x,i)=>`<tr><td>${esc(x.n)}${x.c?' <span class="mute">('+esc(x.c)+')</span>':''}<br><span class="mute">${esc(x.em||'')}</span></td><td class="n">${Object.keys(x.p||{}).length+(x.mc?1:0)+(x.mf?1:0)}</td><td class="n"><button class="x" data-bdel="${i}" type="button">Tirar</button></td></tr>`).join('')+'</tbody></table>':''}
+$('bCfg').onclick=async()=>{const w=$('bW').value.replace(/\D/g,'');if($('bOpen').checked&&w.length<10)return msg('bCMsg','Escreva o WhatsApp com DDD.','err');
+  const num=w&&w.length<=11?'55'+w:w;$('bCfg').disabled=true;
+  try{await saveBol(b=>Object.assign({},b,{aberto:$('bOpen').checked,whats:num,apostas:b.apostas||[]}),'Configura bolão');msg('bCMsg',$('bOpen').checked?'Bolão aberto. O botão aparece no site em 1 a 2 minutos.':'Configuração salva. Apostas fechadas.','ok')}
+  catch(e){msg('bCMsg',e.message,'err')}finally{$('bCfg').disabled=false}};
+$('bRead').onclick=()=>{
+  const codes=[...$('bTxt').value.matchAll(/HMB1\.([A-Za-z0-9_-]+)/g)].map(m=>m[1]);BNEW=[];const seen=new Map();let bad=0;
+  const today=new Date();const hoje=String(today.getDate()).padStart(2,'0')+'/'+String(today.getMonth()+1).padStart(2,'0')+'/'+today.getFullYear();
+  for(const c of codes){try{const s=c.replace(/-/g,'+').replace(/_/g,'/');const j=JSON.parse(dec.decode(b64d(s+'==='.slice((s.length+3)%4))));
+    if(!j||j.v!==1||!j.n)throw 0;const p={};let warn=j.d&&DATA.atualizado&&j.d!==DATA.atualizado;
+    for(const [id,i] of Object.entries(j.p||{})){const cat=DATA.cats.find(x=>x.id===id);const r=cat&&cat.rows[i];if(r)p[id]=rKey(r);else warn=true}
+    seen.set(normN(j.n),{n:String(j.n).slice(0,80),c:String(j.c||'').slice(0,60),mc:String(j.mc||'').slice(0,90),mf:String(j.mf||'').slice(0,90),p,em:hoje,warn})}catch(e){bad++}}
+  BNEW=[...seen.values()];const old=new Set((BOL.apostas||[]).map(a=>normN(a.n)));
+  $('bRes').innerHTML=BNEW.length?'<table><thead><tr><th>Apostador</th><th class="n">Palpites</th><th class="n">Situação</th></tr></thead><tbody>'+BNEW.map(a=>`<tr><td>${esc(a.n)}${a.warn?'<br><span class="mute">Feita com outra versão da classificação: confira</span>':''}</td><td class="n">${Object.keys(a.p).length+(a.mc?1:0)+(a.mf?1:0)}</td><td class="n">${old.has(normN(a.n))?'<span class="tag t-upd">Substitui</span>':'<span class="tag t-new">Nova</span>'}</td></tr>`).join('')+'</tbody></table>':'';
+  $('bSave').classList.toggle('hide',!BNEW.length);
+  msg('bMsg',BNEW.length?`${BNEW.length} aposta(s) encontrada(s)`+(bad?`, ${bad} código(s) com defeito.`:'.'):(codes.length?'Os códigos colados estão com defeito.':'Nenhum código de aposta encontrado no texto colado.'),BNEW.length?'ok':'err')};
+$('bSave').onclick=async()=>{if(!BNEW.length)return;$('bSave').disabled=true;msg('bMsg','Guardando…');
+  try{const add=BNEW.map(({warn,...a})=>a);await saveBol(b=>{const m=new Map((b.apostas||[]).map(a=>[normN(a.n),a]));for(const a of add)m.set(normN(a.n),a);return Object.assign({},b,{apostas:[...m.values()]})},'Bolão: '+add.length+' aposta(s)');
+    BNEW=[];$('bTxt').value='';$('bRes').innerHTML='';$('bSave').classList.add('hide');msg('bMsg','Apostas guardadas. O site mostra em 1 a 2 minutos.','ok')}
+  catch(e){msg('bMsg',e.message,'err')}finally{$('bSave').disabled=false}};
+$('bList').onclick=async e=>{const b=e.target.closest('[data-bdel]');if(!b)return;const a=BOL.apostas[+b.dataset.bdel];
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmar';return}
+  b.disabled=true;try{await saveBol(x=>Object.assign({},x,{apostas:(x.apostas||[]).filter(y=>normN(y.n)!==normN(a.n))}),'Bolão: tira aposta');msg('bMsg','Aposta de '+a.n+' retirada.','ok')}catch(err){msg('bMsg',err.message,'err');b.disabled=false}};
 function renderList(){
   const n=DATA.cats.length;$('cInfo').textContent=n?`${n} categorias publicadas${DATA.atualizado?', atualizadas em '+DATA.atualizado:''}.`:'Nenhuma categoria publicada.';
   $('cList').innerHTML=n?'<table><thead><tr><th>Categoria</th><th class="n">Colocados</th><th></th></tr></thead><tbody>'+DATA.cats.map((c,i)=>`<tr><td>${esc(c.grupo)} · ${esc(c.sub)}</td><td class="n">${c.rows.length}</td><td class="n"><button class="x" data-del="${i}" type="button">Tirar</button></td></tr>`).join('')+'</tbody></table>':'';
