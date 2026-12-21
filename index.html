@@ -18,7 +18,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="Classificação do 1º Campeonato Hott Metall">
-<meta name="claude:search" content="Página de consulta da classificação do 1º Campeonato Hott Metall, com o ranking de cada categoria. O visitante escolhe a categoria numa lista, busca pelo nome do cavaleiro ou do cavalo e pode baixar a classificação da categoria ou um relatório de todas as categorias em PDF, ver a chance de título e participar do bolão, apostando nos campeões. Visual de quadro de resultados de arena, com as logos do evento e do organizador no topo, faixa vermelha escura e tabelas de posições e pontos.">
+<meta name="claude:search" content="Página de consulta da classificação do 1º Campeonato Hott Metall, com o ranking de cada categoria. O visitante escolhe a categoria numa lista, busca pelo nome do cavaleiro ou do cavalo e pode baixar a classificação da categoria ou um relatório de todas as categorias em PDF, ver a chance de título e o ranking oficial de melhor competidor e competidora. Visual de quadro de resultados de arena, com as logos do evento e do organizador no topo, faixa vermelha escura e tabelas de posições e pontos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -131,6 +131,7 @@ nav button.all[aria-current=true]{background:var(--gold);color:#1b1310}
 .repb select{font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
 .sline{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .bolink{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:0 18px;border-radius:22px;background:var(--gold);color:#1b1310;font:700 15px Inter,sans-serif;text-decoration:none}
+.bolink[hidden]{display:none}
 .bolink:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .bintro{margin:14px 0 0;max-width:64ch}
 .bform{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 20px;margin-top:8px}
@@ -157,6 +158,7 @@ nav button.all[aria-current=true]{background:var(--gold);color:#1b1310}
 .ticket{border:2px dashed var(--sel);border-radius:14px;padding:14px 16px;margin-top:16px}
 .ticket h3{margin:0 0 6px;font:700 20px "Zilla Slab",Georgia,serif}
 .ticket .pix{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;font-weight:700;word-break:break-all}
+.sbtn.on{background:var(--sel);color:#fff}
 .sbtn{min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--sel);background:none;color:var(--sel);font:600 14px Inter,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .mine li{padding:4px 0}.ok{color:#2e7d32;font-weight:700}.wait{color:var(--gold);font-weight:700}
 .bnames{font-size:14px;color:var(--mute);margin-top:8px}
@@ -230,6 +232,7 @@ function hmChances(c,totalEtapas,seed){
 }
 function hmPct(p){if(p==null)return '';if(p<=0)return '0%';if(p<0.001)return '<0,1%';if(p>0.999&&p<1)return '>99,9%';return (p*100).toFixed(1).replace('.',',')+'%'}
 /* HM_SIM_END */
+
 const chOf=c=>c.id in CH?CH[c.id]:(CH[c.id]=hmChances(c,TOTAL,c.id+'|'+DATE));
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -242,8 +245,8 @@ const togs=()=>`<div class="tog"><label><input type="checkbox" id="tCh"${OPT.ch?
 
 function lists(){
 nav.innerHTML=GROUPS.map(g=>`<h3>${esc(g)}</h3>`+CATS.filter(c=>c.grupo===g).map(c=>`<button data-id="${esc(c.id)}">${esc(c.sub)}<span>${c.rows.length}</span></button>`).join('')).join('');
-nav.insertAdjacentHTML('afterbegin','<button class="all" data-id="todas">Todas as categorias</button>');
-shL.innerHTML='<button class="all" data-id="todas">Todas as categorias</button>'+GROUPS.map(g=>`<h3 class="gh">${esc(g)}</h3>`+CATS.filter(c=>c.grupo===g).map(c=>`<button data-id="${esc(c.id)}">${esc(c.sub)}<span>${c.rows.length}</span></button>`).join('')).join('');
+nav.insertAdjacentHTML('afterbegin','<button class="all" data-id="todas">Todas as categorias</button>'+(RKG?'<button class="all" data-id="melhores">Melhor competidor e competidora</button>':''));
+shL.innerHTML='<button class="all" data-id="todas">Todas as categorias</button>'+(RKG?'<button class="all" data-id="melhores">Melhor competidor e competidora</button>':'')+GROUPS.map(g=>`<h3 class="gh">${esc(g)}</h3>`+CATS.filter(c=>c.grupo===g).map(c=>`<button data-id="${esc(c.id)}">${esc(c.sub)}<span>${c.rows.length}</span></button>`).join('')).join('');
 }
 
 const basis=c=>c.solo?'Pontuação individual por competidor':c.conj?'Pontuação por conjunto (cavaleiro + cavalo)':'Pontuação por cavalo';
@@ -278,6 +281,38 @@ function showAll(){
   mark('todas','Todas as categorias');VIEW='todas';
   if(OPT.ch)fillCh();
 }
+let RKG=null,MTAB='masc';
+const fmtP=v=>v==null?'—':String(v).replace('.',',');
+function rkList(k){return (RKG[k]&&RKG[k].rows)||[]}
+function showMelhores(){if(!rkList(MTAB).length)MTAB=['masc','fem','geral'].find(k=>rkList(k).length)||'masc';const R=RKG[MTAB]||{};const L=rkList(MTAB);const ets=R.etapas||RKG.etapas||[];
+  const tabs=[['masc','Masculino'],['fem','Feminino'],['geral','Geral']].filter(([k])=>rkList(k).length).map(([k,l])=>`<button class="sbtn${k===MTAB?' on':''}" data-mt="${k}" type="button" aria-pressed="${k===MTAB}">${l}</button>`).join(' ');
+  const sub=[R.acum,R.emitido?'Emitido em '+R.emitido:''].filter(Boolean).join(' · ');
+  board.innerHTML=`<div class="head"><div><small>Regulamento oficial · tabela ABQM</small><h2>Melhor competidor e competidora</h2></div><div class="acts"><button class="pdf" id="mPdf" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>Baixar PDF</button></div></div><p class="msg" id="rMsg" role="status"></p>
+  <div class="tog">${tabs}</div>
+  <p class="basis">${esc(sub)}${MTAB==='geral'?' · O ranking geral é só informativo.':''}</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Pos.</th><th>Competidor</th>${ets.map(e=>`<th class="n">${esc(e)}</th>`).join('')}<th class="n">Pontos</th></tr></thead><tbody>${L.map(r=>`<tr${pcls(r[0])}><td class="c0"><span class="pos">${r[0]}º${r[5]?' =':''}</span></td><td class="who">${esc(r[1])}${r[4]?`<details class="sline"><summary>Onde pontuou (${r[4].split(' · ').length})</summary>${r[4].split(' · ').map(esc).join('<br>')}</details>`:''}</td>${(r[2]||[]).map(v=>`<td class="n et">${fmtP(v)}</td>`).join('')}<td class="n pts">${fmtP(r[3])}</td></tr>`).join('')}</tbody></table></div>
+  ${R.nota?`<p class="basis">${esc(R.nota)}</p>`:''}`;
+  mark('melhores','Melhor competidor e competidora');VIEW='melhores'}
+function buildMelhoresPdf(){const lg=LG;const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});const W=210,H=doc.internal.pageSize.getHeight();
+  const tint={1:[248,236,200],2:[232,235,239],3:[244,226,212]};let first=true;
+  [['masc','Melhor competidor','Ranking masculino'],['fem','Melhor competidora','Ranking feminino'],['geral','Ranking geral','Informativo']].forEach(([k,t1,t2])=>{const L=rkList(k);if(!L.length)return;const R=RKG[k];const ets=R.etapas||[];const onde=L.some(r=>r[4]);if(!first)doc.addPage();first=false;
+    doc.setFillColor(74,11,8);doc.rect(0,0,W,30,'F');doc.setFillColor(143,23,18);doc.rect(0,29,W,1.5,'F');if(lg){const h=20,w=h*lg.w/lg.h;doc.addImage(lg.d,'JPEG',(W-w)/2,4.5,w,h)}
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(109,95,88);doc.text('1º Campeonato Hott Metall · '+[R.acum,R.emitido?'emitido em '+R.emitido:''].filter(Boolean).join(' · '),W/2,38,{align:'center'});
+    doc.setFillColor(142,27,20);doc.roundedRect(14,43,W-28,15,3,3,'F');doc.setFont('helvetica','bold');doc.setFontSize(19);doc.setTextColor(255,255,255);doc.text(t1,20,53);
+    doc.setFontSize(9);const tw=doc.getTextWidth(t2.toUpperCase())+8;doc.setDrawColor(255,255,255);doc.setLineWidth(.4);doc.roundedRect(W-20-tw,46.5,tw,8,2,2,'S');doc.text(t2.toUpperCase(),W-20-tw/2,51.8,{align:'center'});
+    const head=[['Pos.','Competidor',...ets,'Pontos',...(onde?['Onde pontuou']:[])]];
+    const cs={0:{cellWidth:13,halign:'center',fontStyle:'bold'},1:{cellWidth:onde?42:'auto',fontStyle:'bold'}};ets.forEach((e,i)=>cs[2+i]={cellWidth:15,halign:'center'});cs[2+ets.length]={cellWidth:16,halign:'center',fontStyle:'bold'};if(onde)cs[3+ets.length]={fontSize:7,textColor:[90,80,75]};
+    doc.autoTable({head,body:L.map(r=>[r[0]+'º'+(r[5]?' =':''),r[1],...(r[2]||[]).map(fmtP),fmtP(r[3]),...(onde?[r[4]||'']:[])]),startY:63,margin:{left:14,right:14,bottom:22,top:20},theme:'plain',
+      styles:{font:'helvetica',fontSize:9,cellPadding:{top:1.8,bottom:1.8,left:2,right:2},textColor:[27,19,16],valign:'middle'},alternateRowStyles:{fillColor:[250,244,241]},
+      headStyles:{fillColor:[142,27,20],textColor:255,fontStyle:'bold',halign:'center'},columnStyles:cs,
+      didParseCell:d=>{if(d.section==='head'&&d.column.index===1)d.cell.styles.halign='left';if(d.section==='body'){const p=L[d.row.index][0];if(tint[p])d.cell.styles.fillColor=tint[p]}}});
+    if(R.nota){let y=doc.lastAutoTable.finalY+6;const ln=doc.splitTextToSize(R.nota,W-28);if(y+ln.length*4>H-20){doc.addPage();y=24}doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(109,95,88);doc.text(ln,14,y)}});
+  const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(109,95,88);doc.text('1º Campeonato Hott Metall · Organização Sítio Talayeh, Brasilândia-MS · Página '+i+' de '+n,W/2,H-10,{align:'center'})}
+  return doc}
+board.addEventListener('click',async e=>{const t=e.target.closest('[data-mt]');if(t){MTAB=t.dataset.mt;showMelhores();return}
+  const b=e.target.closest('#mPdf');if(!b)return;const say2=x=>{const m=document.getElementById('rMsg');if(m)m.textContent=x};
+  try{if(!READY){b.disabled=true;say2('Preparando o PDF…');await prep();b.disabled=false;if(!window.claude){say2('PDF pronto. Toque em Baixar PDF de novo para salvar ou enviar.');return}}
+    await savePdf(buildMelhoresPdf(),'Melhor competidor e competidora - Hott Metall.pdf',say2)}catch(err){b.disabled=false;say2('Não foi possível gerar o PDF. Verifique a conexão e tente de novo.')}});
 let fillTok=0;
 async function fillCh(){const tok=++fillTok;
   for(const c of CATS){if(!(c.id in CH)){await new Promise(r=>setTimeout(r,0));if(tok!==fillTok)return}const ch=chOf(c);
@@ -293,7 +328,7 @@ function showSearch(raw){
 }
 
 function go(id){q.value='';if(location.hash!=='#'+id)location.hash=id;else route()}
-function route(){if(!CATS.length)return;const h=location.hash.slice(1);if(q.value.trim().length>=2)return;if(h==='bolao'&&BOL){showBolao();return}if(h==='todas'){showAll();return}showCat(CATS.some(c=>c.id===h)?h:cur)}
+function route(){if(!CATS.length)return;const h=location.hash.slice(1);if(q.value.trim().length>=2)return;if(h==='bolao'&&BOL){showBolao();return}if(h==='todas'){showAll();return}if(h==='melhores'&&RKG){showMelhores();return}showCat(CATS.some(c=>c.id===h)?h:cur)}
 
 /* ---------- Bolão ---------- */
 let BOL=null;
@@ -374,7 +409,7 @@ board.addEventListener('click',async e=>{const cp=e.target.closest('[data-copy]'
   catch(err){btn.disabled=false;m.textContent=err.message||'Não foi possível registrar agora. Verifique a conexão e tente de novo.'}
 });
 async function loadBol(){const cfg=await fetch('bolao.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-  if(!cfg||!cfg.url)return false;let aps=[];
+  if(!cfg||!cfg.url||cfg.ativo===false)return false;let aps=[];
   let pend=0,arr=0;try{const j=await fetch(cfg.url+(cfg.url.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.json());aps=j.apostas||[];pend=j.pendentes||0;arr=j.arrecadado||0}catch(e){}
   BOL=Object.assign({},cfg,{aberto:!!cfg.aberto,resultado:cfg.resultado||{},apostas:aps,pendentes:pend,arrecadado:arr});return true}
 
@@ -388,20 +423,26 @@ const libs=()=>libP||(libP=LIBS.reduce((p,u)=>p.then(()=>loadJs(u)),Promise.reso
 const logo=()=>logoP||(logoP=new Promise(ok=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,520/i.naturalWidth);c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);const g=c.getContext('2d');g.fillStyle='rgb(74,11,8)';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);try{ok({d:c.toDataURL('image/jpeg',.85),w:c.width,h:c.height})}catch(e){ok(null)}};i.onerror=()=>ok(null);i.src='hott-metall-cut.webp'}));
 const say=t=>{const m=document.getElementById('msg');if(m)m.textContent=t};
 let LG=null,READY=false;
+function tarja(doc,y,c,cont){const W=210,x=14,w=W-28,h=cont?11:15;const pill=String(c.tipo||c.grupo||'').toUpperCase();
+  doc.setFillColor(142,27,20);doc.roundedRect(x,y,w,h,3,3,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(8.5);const pw=pill?doc.getTextWidth(pill)+8:0;
+  if(pill){doc.setDrawColor(255,255,255);doc.setLineWidth(.4);doc.roundedRect(x+w-6-pw,y+h/2-4,pw,8,2,2,'S');doc.setTextColor(255,255,255);doc.text(pill,x+w-6-pw/2,y+h/2+1.3,{align:'center'})}
+  const t=c.grupo==='Outras'?c.nome:c.grupo+' · '+c.sub+(cont?' (continuação)':'');let fs=cont?13:20;doc.setFontSize(fs);while(fs>10&&doc.getTextWidth(t)>w-pw-16){fs-=1;doc.setFontSize(fs)}
+  doc.setTextColor(255,255,255);doc.text(t,x+6,y+h/2+fs*0.13);return y+h}
 function buildPdf(c){
     const lg=LG;
     const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
     const W=210;doc.setFillColor(74,11,8);doc.rect(0,0,W,46,'F');doc.setFillColor(143,23,18);doc.rect(0,44,W,2,'F');
     if(lg){const h=30,w=h*lg.w/lg.h;doc.addImage(lg.d,'JPEG',(W-w)/2,6,w,h)}
-    doc.setTextColor(27,19,16);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Classificação do 1º Campeonato',W/2,60,{align:'center'});
-    doc.setFontSize(15);doc.setTextColor(142,27,20);doc.text(c.grupo+' · '+c.sub,W/2,69,{align:'center'});
-    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(109,95,88);doc.text(c.base?(c.base+(c.acum?'. '+c.acum:'')+'.'):(basis(c)+', '+c.filtro+'.'),W/2,76,{align:'center',maxWidth:178});
+    doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(27,19,16);doc.text('Classificação do 1º Campeonato',W/2,56,{align:'center'});
+    let y0=tarja(doc,61,c)+5;doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(109,95,88);
+    const sb=doc.splitTextToSize([c.base||basis(c)+', '+c.filtro,[c.acum,c.rows.length+(c.rows.length===1?' pontuado':' pontuados')].filter(Boolean).join(' · ')].join('\n'),178);doc.text(sb,16,y0);y0+=sb.length*4.3+2;
     const [a,b]=cols(c);
     const head=[['Pos.',c.solo&&!c.cols?'Competidor':a].concat(c.solo?[]:[b]).concat(ETS(c)).concat(['Pontos'])];
     const body=c.rows.map(r=>[r[0]+'º',r[1]].concat(c.solo?[]:[r[2]]).concat(ETS(c).map((e,i)=>String(ev((r[4]||[])[i])))).concat([String(r[3])]));
     const tint={1:[248,236,200],2:[232,235,239],3:[244,226,212]};
-    doc.autoTable({head,body,startY:82,margin:{left:16,right:16,bottom:18},theme:'plain',
-      styles:{font:'helvetica',fontSize:10,cellPadding:{top:1.9,bottom:1.9,left:3,right:3},textColor:[27,19,16],lineColor:[234,223,218],lineWidth:{bottom:.2}},
+    doc.autoTable({head,body,startY:y0,margin:{left:16,right:16,bottom:18},theme:'plain',
+      styles:{font:'helvetica',fontSize:10,cellPadding:{top:1.9,bottom:1.9,left:3,right:3},textColor:[27,19,16],valign:'middle'},alternateRowStyles:{fillColor:[250,244,241]},
       headStyles:{fillColor:[142,27,20],textColor:255,fontStyle:'bold'},
       columnStyles:Object.assign({0:{cellWidth:16,halign:'center',fontStyle:'bold'},[head[0].length-1]:{cellWidth:18,halign:'right',fontStyle:'bold'}},Object.fromEntries(ETS(c).map((e,i)=>[head[0].length-1-ETS(c).length+i,{cellWidth:16,halign:'center',textColor:[109,95,88]}]))),
       didParseCell:d=>{if(d.section==='body'){const p=c.rows[d.row.index][0];if(tint[p])d.cell.styles.fillColor=tint[p]}},
@@ -447,13 +488,9 @@ function buildReport(top,wCh,wAp){
     const ch=wCh?chOf(c):null,vo=wAp?votesOf(c):null;
     doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(109,95,88);
     doc.text('Classificação do 1º Campeonato · '+(top?'Top '+top:'Classificação completa'),W/2,38,{align:'center'});
-    doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(142,27,20);doc.text(c.grupo.toUpperCase(),W/2,50,{align:'center'});
-    doc.setFontSize(28);doc.setTextColor(27,19,16);const nm=doc.splitTextToSize(c.sub,W-36);doc.text(nm,W/2,62,{align:'center'});
-    let y=62+(nm.length-1)*11+5;doc.setFillColor(142,27,20);doc.rect(W/2-20,y,40,1.4,'F');y+=6;
-    doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(109,95,88);
-    const sub=[c.rows.length+(c.rows.length===1?' pontuado':' pontuados'),c.base?c.base+(c.acum?'. '+c.acum:''):basis(c)].join(' · ');
-    const sl=doc.splitTextToSize(sub,W-40);doc.text(sl,W/2,y+3,{align:'center'});y+=sl.length*4.5+4;
-    if(ch){doc.setFontSize(8.5);doc.text('Chance de título: brincadeira, estimativa por simulação da etapa final. Não é resultado oficial.',W/2,y,{align:'center',maxWidth:178});y+=6}
+    let y=tarja(doc,43,c)+5;doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(109,95,88);
+    const sl=doc.splitTextToSize([c.base||basis(c),[c.acum,c.rows.length+(c.rows.length===1?' pontuado':' pontuados')].filter(Boolean).join(' · ')].join('\n'),W-28);doc.text(sl,14,y);y+=sl.length*4.3+2;
+    if(ch){doc.setFontSize(8.5);doc.text('Chance de título: brincadeira, estimativa por simulação da etapa final. Não é resultado oficial.',14,y,{maxWidth:182});y+=5}
     const [a,b]=cols(c);
     const head=[['Pos.',c.solo&&!c.cols?'Competidor':a].concat(c.solo?[]:[b]).concat(ETS(c)).concat(['Pontos']).concat(ch?['Chance']:[]).concat(vo?['Apostas']:[])];
     const body=rows.map(([r,i])=>[r[0]+'º',r[1]].concat(c.solo?[]:[r[2]]).concat(ETS(c).map((e,k)=>String(ev((r[4]||[])[k])))).concat([String(r[3])]).concat(ch?[hmPct(ch[i])]:[]).concat(vo?[String(vo[i])]:[]));
@@ -462,11 +499,11 @@ function buildReport(top,wCh,wAp){
     for(let k=0;k<nE;k++)cs[pi-nE+k]={cellWidth:15,halign:'center',textColor:[109,95,88]};
     if(ch)cs[pi+1]={cellWidth:18,halign:'right',textColor:[142,27,20],fontStyle:'bold'};if(vo)cs[pi+(ch?2:1)]={cellWidth:19,halign:'right'};
     const startPage=doc.internal.getNumberOfPages();
-    doc.autoTable({head,body,startY:y,margin:{left:14,right:14,bottom:18,top:42},theme:'plain',
-      styles:{font:'helvetica',fontSize:rows.length>30?9:10.5,cellPadding:{top:rows.length>30?1.5:2.3,bottom:rows.length>30?1.5:2.3,left:2.5,right:2.5},textColor:[27,19,16],lineColor:[234,223,218],lineWidth:{bottom:.2}},
+    doc.autoTable({head,body,startY:y,margin:{left:14,right:14,bottom:18,top:47},theme:'plain',
+      styles:{font:'helvetica',fontSize:rows.length>30?9:10.5,cellPadding:{top:rows.length>30?1.5:2.3,bottom:rows.length>30?1.5:2.3,left:2.5,right:2.5},textColor:[27,19,16],valign:'middle'},alternateRowStyles:{fillColor:[250,244,241]},
       headStyles:{fillColor:[142,27,20],textColor:255,fontStyle:'bold',fontSize:9.5},columnStyles:cs,
       didParseCell:d=>{if(d.section==='body'){const p=rows[d.row.index][0][0];if(tint[p])d.cell.styles.fillColor=tint[p]}},
-      didDrawPage:()=>{if(doc.internal.getCurrentPageInfo().pageNumber>startPage){band();doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(27,19,16);doc.text(c.grupo+' · '+c.sub+' (continuação)',W/2,38,{align:'center'})}}});
+      didDrawPage:()=>{if(doc.internal.getCurrentPageInfo().pageNumber>startPage){band();tarja(doc,32,c,true)}}});
   }
   const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);foot()}
   return doc;
@@ -488,10 +525,11 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)closeSheet()})
 q.addEventListener('input',()=>{q.value.trim().length>=2?showSearch(q.value):route()});
 window.addEventListener('hashchange',route);
 
-fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(async d=>{
   CATS=d.cats||[];DATE=d.atualizado||'';TOTAL=d.totalEtapas||3;GROUPS=[...new Set(CATS.map(c=>c.grupo))];
   document.getElementById('date').textContent=DATE?'Classificação atualizada em '+DATE:'';
   if(!CATS.length){board.innerHTML='<p class="empty">Nenhuma categoria publicada ainda.</p>';return}
+  try{const rk=await fetch('ranking.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null);if(rk&&rk.ativo!==false&&rk.fonte==='pdf'&&['masc','fem','geral'].some(k=>rk[k]&&rk[k].rows&&rk[k].rows.length))RKG=rk}catch(e){}
   lists();cur=CATS[0].id;
   try{const s=localStorage.getItem('hm-cat');if(s&&CATS.some(c=>c.id===s))cur=s}catch(e){}
   route();

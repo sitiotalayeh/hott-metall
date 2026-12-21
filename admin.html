@@ -23,6 +23,8 @@ p{margin:0 0 12px}
 label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
 
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
+
+.mt td{padding:6px 4px}.mt input{width:72px;min-height:40px;padding:6px 8px}.mt select{min-height:40px;font:15px Inter,sans-serif;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:4px 6px;max-width:100%}.mt .g td{font-weight:700;color:var(--sel);padding-top:14px}.mt input.guess{border-color:var(--sel)}
 textarea{width:100%;font:15px Inter,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 input[type=password],input[type=text]{width:100%;font:16px Inter,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
 input:focus{outline:2px solid var(--sel);outline-offset:1px}
@@ -92,6 +94,8 @@ details{margin-top:6px}summary{cursor:pointer;font-weight:600}
   <section>
     <h2>Bolão</h2>
     <p class="mute">As apostas vão sozinhas para a sua planilha do Google, cada uma com um número de bilhete. Quando o Pix cair, marque a caixinha "Pago" na linha do bilhete: só os pagos contam no site. Para tirar uma aposta, apague a linha.</p>
+    <div class="row"><input id="bAtivo" type="checkbox"><label for="bAtivo">Mostrar o bolão no site</label></div>
+    <p class="mute">Desmarcado, o botão e a página do bolão somem do site. A planilha continua guardada.</p>
     <label for="bU">Link do bolão (App da Web do Google, termina em /exec)</label><input id="bU" type="text" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
     <label for="bV">Valor de cada palpite (R$)</label><input id="bV" type="text" inputmode="decimal" placeholder="10,00">
     <div class="grid3"><div><label for="bPc">% competidores</label><input id="bPc" type="text" inputmode="decimal"></div><div><label for="bPa">% apostadores</label><input id="bPa" type="text" inputmode="decimal"></div><div><label for="bPo">% organização</label><input id="bPo" type="text" inputmode="decimal"></div></div>
@@ -103,6 +107,15 @@ details{margin-top:6px}summary{cursor:pointer;font-weight:600}
     <button id="bCfg" type="button">Salvar bolão</button>
     <p class="msg" id="bCMsg"></p>
     <p class="mute" id="bInfo"></p>
+  </section>
+  <section>
+    <h2>Melhor competidor e competidora</h2>
+    <p class="mute">Escolha os PDFs do ranking gerados pelo sistema: Ranking Feminino, Ranking Masculino e Ranking Geral. Pode escolher os três de uma vez. Se não tiver o Masculino, o site monta a partir do Geral (tirando as mulheres).</p>
+    <div class="row"><input id="mAtivo" type="checkbox"><label for="mAtivo">Mostrar o ranking no site</label></div>
+    <label for="mFile">PDFs do ranking</label><input id="mFile" type="file" accept="application/pdf,.pdf" multiple>
+    <div id="mStat"></div>
+    <button id="mSave" type="button">Publicar ranking</button>
+    <p class="msg" id="mMsg"></p>
   </section>
   <details><summary>Trocar senha</summary>
     <label for="nP1">Nova senha (mínimo 10 caracteres)</label><input id="nP1" type="password" autocomplete="new-password">
@@ -145,6 +158,7 @@ async function hmParse(pdfjsLib,data,fileName){
   let pdf;try{pdf=await pdfjsLib.getDocument({data}).promise}catch(e){throw new Error('Este arquivo não abriu como PDF.')}
   const pages=[];
   for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();pages.push(tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],w:i.width||0,s:i.str.trim()})))}
+  if(pages[0]&&pages[0].some(i=>/^Ranking (Feminino|Masculino|Geral)/i.test(i.s)))return {rank:hmParseRank(pages)};
   if(pages.some(it=>it.some(i=>/^Os pontos são d/i.test(i.s))))return hmParseV2(pages);
   const r=await hmParseV1(pages,fileName);return {cats:[r.cat],emitido:r.emitido};
 }
@@ -218,8 +232,51 @@ function hmParseV2(pages){
   if(!cats.size)throw new Error('Nenhuma categoria encontrada no PDF.');
   return {cats:[...cats.values()],emitido};
 }
+function hmParseRank(pages){
+  const num=s=>/^(—|–|-)$/.test(s)?null:/^\d+(,\d+)?$/.test(s)?parseFloat(s.replace(',','.')):undefined;
+  const first=pages[0];
+  const tIt=first.find(i=>/^Ranking (Feminino|Masculino|Geral)/i.test(i.s));
+  const tipo=/Feminino/i.test(tIt.s)?'fem':/Masculino/i.test(tIt.s)?'masc':'geral';
+  let emitido='',acum='',nota=[];const em=first.find(i=>/^Emitido em/i.test(i.s));if(em){const m=em.s.match(/(\d{2}\/\d{2}\/\d{4})/);if(m)emitido=m[1]}
+  const ac=first.find(i=>/^Acumulado:/i.test(i.s));if(ac)acum=ac.s;
+  const rows=[];let etapas=null;
+  pages.forEach((items,pi)=>{
+    const hash=items.find(i=>i.s==='#');if(!hash)return;const hy=hash.y;
+    const hdr=items.filter(i=>Math.abs(i.y-hy)<2&&i.x>hash.x).sort((a,b)=>a.x-b.x);
+    const cComp=hdr.find(i=>/^Competidor/i.test(i.s)),nc=hdr.filter(i=>/Et\.|Pontos/i.test(i.s)),cOnde=hdr.find(i=>/^Onde/i.test(i.s));
+    if(!cComp||!nc.length)throw new Error('Página '+(pi+1)+': cabeçalho da tabela não reconhecido.');
+    if(!etapas)etapas=nc.slice(0,-1).map(i=>i.s);
+    const foot=items.filter(i=>/^Pontuação pela|^Página \d/i.test(i.s));let fy=-1;
+    const fp=items.find(i=>/^Pontuação pela/i.test(i.s));if(fp){fy=fp.y;nota=items.filter(i=>i.y<=fp.y+1&&i.y>fp.y-30&&!/^Página/.test(i.s)).sort((a,b)=>b.y-a.y).map(i=>i.s)}
+    const body=items.filter(i=>i.y<hy-3&&i.y>fy+2&&!/^Página \d/i.test(i.s));
+    const anchors=body.filter(i=>i.x<cComp.x-2&&/^\d+\s*º/.test(i.s)).map(i=>({y:i.y,pos:parseInt(i.s,10),tie:/=/.test(i.s),nome:[],n:nc.map(()=>undefined),onde:''}));
+    if(!anchors.length)return;
+    const near=y=>{let a=null,d=1e9;for(const an of anchors){const dd=Math.abs(an.y-y);if(dd<d){d=dd;a=an}}return [a,d]};
+    const ondeX=cOnde?cOnde.x-3:1e9;const lines=[];
+    for(const it of body){
+      if(it.x<cComp.x-2)continue;
+      if(it.x>=ondeX){lines.push(it);continue}
+      const v=num(it.s),cx=it.x+it.w/2;
+      if(v!==undefined&&cx>nc[0].x-15){let k=0,b=1e9;nc.forEach((c,j)=>{const dd=Math.abs(c.x+c.w/2-cx);if(dd<b){b=dd;k=j}});const [a,d]=near(it.y);if(d>3)throw new Error('Página '+(pi+1)+': número fora de linha: '+it.s);a.n[k]=v;continue}
+      const [a,d]=near(it.y);if(d>16)throw new Error('Página '+(pi+1)+': texto fora de linha: '+it.s);a.nome.push(it);
+    }
+    lines.sort((a,b)=>b.y-a.y);
+    if(lines.length){let gaps=[];for(let i=1;i<lines.length;i++)gaps.push(lines[i-1].y-lines[i].y);const lh=Math.min(...gaps.filter(g=>g>1),99);
+      let blk=[lines[0]];const flush=()=>{const c=(blk[0].y+blk[blk.length-1].y)/2;const [a]=near(c);a.onde=(a.onde?a.onde+' ':'')+blk.map(i=>i.s).join(' ')};
+      for(let i=1;i<lines.length;i++){if(lines[i-1].y-lines[i].y>lh*1.5){flush();blk=[]}blk.push(lines[i])}flush()}
+    for(const a of anchors){
+      const nome=a.nome.sort((p,q)=>q.y-p.y||p.x-q.x).map(i=>i.s).join(' ').replace(/\s+/g,' ').trim();
+      const tot=a.n[a.n.length-1],et=a.n.slice(0,-1);
+      if(tot==null||!nome||et.some(v=>v===undefined))throw new Error('Página '+(pi+1)+': linha incompleta na posição '+a.pos);
+      const sum=et.reduce((s,v)=>s+(v||0),0);if(Math.abs(sum-tot)>0.01)throw new Error('Página '+(pi+1)+': total não confere na posição '+a.pos+' ('+nome+')');
+      rows.push([a.pos,nome,et,tot,a.onde.replace(/\s+/g,' ').trim(),a.tie]);
+    }
+  });
+  if(!rows.length)throw new Error('Nenhum competidor encontrado no PDF do ranking.');
+  return {tipo,titulo:tIt.s,emitido,acum,etapas,nota:nota.join(' ').replace(/\s+/g,' ').trim(),rows};
+}
 function hmSort(cats){return cats.sort((a,b)=>(HM_ORDER.indexOf(a.grupo)-HM_ORDER.indexOf(b.grupo))||a.sub.localeCompare(b.sub,'pt-BR'))}
-
+/* HM_PARSER_END */
 {
 const host=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'sitiotalayeh';
 const repo=(location.pathname.split('/').filter(Boolean)[0])||'hott-metall';
@@ -263,8 +320,29 @@ async function enter(){
   DATA=d?JSON.parse(d.text):{atualizado:'',cats:[]};DSHA=d?d.sha:null;
   $('dt').value=DATA.atualizado||'';PENDING=[];renderRes();renderList();
   const b=await getFile('bolao.json',true);BOL=b?JSON.parse(b.text):{aberto:false,url:''};BSHA=b?b.sha:null;
-  $('bU').value=BOL.url||'';$('bOpen').checked=!!BOL.aberto;const br=n=>n==null||n===''?'':String(n).replace('.',',');$('bV').value=br(BOL.valor);$('bPc').value=br(BOL.pc);$('bPa').value=br(BOL.pa);$('bPo').value=br(BOL.po);$('bPix').value=BOL.pix||'';$('bPixN').value=BOL.pixNome||'';$('bW').value=BOL.whats||'';$('bReg').value=BOL.regulamento||'';countBol();show('vMain');
+  const rk=await getFile('ranking.json',true);RK=rk?JSON.parse(rk.text):{};if(RK.fonte!=='pdf')RK={ativo:RK.ativo};RSHA=rk?rk.sha:null;renderM();
+  $('bU').value=BOL.url||'';$('bOpen').checked=!!BOL.aberto;$('bAtivo').checked=BOL.ativo!==false;const br=n=>n==null||n===''?'':String(n).replace('.',',');$('bV').value=br(BOL.valor);$('bPc').value=br(BOL.pc);$('bPa').value=br(BOL.pa);$('bPo').value=br(BOL.po);$('bPix').value=BOL.pix||'';$('bPixN').value=BOL.pixNome||'';$('bW').value=BOL.whats||'';$('bReg').value=BOL.regulamento||'';countBol();show('vMain');
 }
+/* ---------- Melhor competidor ---------- */
+let RK={},RSHA=null;const RKN=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+function rkMasc(R){if(!R.geral||!R.fem)return R.masc&&!R.masc.derivado?R.masc:null;if(R.masc&&!R.masc.derivado)return R.masc;
+  const fn=new Set(R.fem.rows.map(r=>RKN(r[1])));const rows=[];let lastG=null,lastP=0;
+  R.geral.rows.forEach(r=>{if(fn.has(RKN(r[1])))return;const p=r[0]===lastG?lastP:rows.length+1;lastG=r[0];lastP=p;rows.push([p,r[1],r[2],r[3],'',false])});
+  for(let i=0;i<rows.length;i++)rows[i][5]=rows.some((x,j)=>j!==i&&x[0]===rows[i][0]);
+  return Object.assign({},R.geral,{tipo:'masc',titulo:'Ranking Masculino (montado do Geral)',rows,derivado:true})}
+function renderM(){$('mAtivo').checked=RK.ativo!==false;const L={fem:'Feminino',masc:'Masculino',geral:'Geral'};
+  $('mStat').innerHTML=['fem','masc','geral'].map(k=>{const x=RK[k];return `<p class="mute"><b>${L[k]}:</b> ${x&&x.rows?x.rows.length+' competidor(es)'+(x.emitido?', emitido em '+esc(x.emitido):'')+(x.derivado?' (montado do Geral, sem "onde pontuou")':'')+' · 1º '+esc(x.rows[0][1]):'ainda não enviado'}</p>`}).join('')}
+$('mFile').onchange=async e=>{const files=[...e.target.files];if(!files.length)return;
+  if(!window.pdfjsLib){msg('mMsg','Não foi possível carregar o leitor de PDF. Verifique a conexão.','err');return}
+  msg('mMsg','Lendo…');const errs=[],ok=[];
+  for(const f of files){try{const r=await hmParse(pdfjsLib,new Uint8Array(await f.arrayBuffer()),f.name);if(!r.rank)throw new Error('Este PDF não é um Ranking Feminino, Masculino ou Geral.');RK[r.rank.tipo]=r.rank;ok.push(r.rank.titulo)}catch(err){errs.push(f.name+': '+(err.message||'erro ao ler'))}}
+  const m=rkMasc(RK);if(m)RK.masc=m;RK.fonte='pdf';renderM();e.target.value='';
+  msg('mMsg',(ok.length?'Lido: '+ok.join(' · ')+'. Toque em Publicar ranking. ':'')+errs.join(' · '),errs.length?'err':'ok')};
+$('mSave').onclick=async()=>{const has=['fem','masc','geral'].some(k=>RK[k]&&RK[k].rows&&RK[k].rows.length);if(!has){msg('mMsg','Escolha primeiro os PDFs do ranking.','err');return}
+  $('mSave').disabled=true;msg('mMsg','Salvando…');
+  try{const cur=await getFile('ranking.json',true);RSHA=cur?cur.sha:null;const next={ativo:$('mAtivo').checked,fonte:'pdf',fem:RK.fem||null,masc:RK.masc||null,geral:RK.geral||null};
+    RSHA=await putFile('ranking.json',JSON.stringify(next),RSHA,'Atualiza ranking melhor competidor');RK=next;msg('mMsg',next.ativo?'Ranking publicado. O site atualiza em 1 a 2 minutos.':'Salvo. O ranking está escondido do site.','ok')}
+  catch(e){msg('mMsg',e.message,'err')}finally{$('mSave').disabled=false}};
 /* ---------- Bolão ---------- */
 let BOL=null,BSHA=null;
 async function countBol(){if(!BOL.url){$('bInfo').textContent='';return}$('bInfo').textContent='Contando apostas…';
@@ -272,7 +350,7 @@ async function countBol(){if(!BOL.url){$('bInfo').textContent='';return}$('bInfo
   catch(e){$('bInfo').textContent='Não consegui ler a planilha por esse link. Confira se a implantação está como "Qualquer pessoa".'}}
 $('bCfg').onclick=async()=>{const u=$('bU').value.trim();
   if(u&&!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u))return msg('bCMsg','O link precisa começar com https://script.google.com/','err');
-  if($('bOpen').checked&&!u)return msg('bCMsg','Cole o link do bolão antes de abrir as apostas.','err');
+  if($('bAtivo').checked&&$('bOpen').checked&&!u)return msg('bCMsg','Cole o link do bolão antes de abrir as apostas.','err');
   const num=id=>{const s=$(id).value.trim().replace(/\./g,'').replace(',','.');return s===''?null:Number(s)};
   const valor=num('bV'),pc=num('bPc')||0,pa=num('bPa')||0,po=num('bPo')||0;
   if(valor!=null&&!(valor>=0))return msg('bCMsg','Valor do palpite inválido.','err');
@@ -281,8 +359,8 @@ $('bCfg').onclick=async()=>{const u=$('bU').value.trim();
   const w=$('bW').value.replace(/\D/g,'');const whats=w&&w.length<=11?'55'+w:w;
   $('bCfg').disabled=true;
   try{const cur=await getFile('bolao.json',true);const base=cur?JSON.parse(cur.text):{};BSHA=cur?cur.sha:null;
-    const next=Object.assign({},base,{url:u,aberto:$('bOpen').checked,valor:valor||0,pc,pa,po,pix:$('bPix').value.trim().slice(0,120),pixNome:$('bPixN').value.trim().slice(0,80),whats,regulamento:$('bReg').value.slice(0,6000)});BSHA=await putFile('bolao.json',JSON.stringify(next),BSHA,'Configura bolão');BOL=next;
-    msg('bCMsg',next.aberto?'Bolão aberto. O botão aparece no site em 1 a 2 minutos.':'Salvo. Apostas fechadas.','ok');countBol()}
+    const next=Object.assign({},base,{ativo:$('bAtivo').checked,url:u,aberto:$('bOpen').checked&&$('bAtivo').checked,valor:valor||0,pc,pa,po,pix:$('bPix').value.trim().slice(0,120),pixNome:$('bPixN').value.trim().slice(0,80),whats,regulamento:$('bReg').value.slice(0,6000)});BSHA=await putFile('bolao.json',JSON.stringify(next),BSHA,'Configura bolão');BOL=next;
+    msg('bCMsg',!next.ativo?'Bolão desligado. Ele some do site em 1 a 2 minutos.':next.aberto?'Bolão aberto. O botão aparece no site em 1 a 2 minutos.':'Salvo. Apostas fechadas.','ok');countBol()}
   catch(e){msg('bCMsg',e.message,'err')}finally{$('bCfg').disabled=false}};
 function renderList(){
   const n=DATA.cats.length;$('cInfo').textContent=n?`${n} categorias publicadas${DATA.atualizado?', atualizadas em '+DATA.atualizado:''}.`:'Nenhuma categoria publicada.';
