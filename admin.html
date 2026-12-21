@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Administração Hott Metall</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140d0b);--ink:light-dark(#1b1310,#f4ece8);--mute:light-dark(#6d5f58,#b9aba4);--line:light-dark(#eadfda,#33231f);--soft:light-dark(#fbf3ef,#1f1512);--sel:light-dark(#8e1b14,#e2645a);--ok:light-dark(#1d6b3a,#5fc489)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+header{background:radial-gradient(ellipse 70% 90% at 50% 30%,#8f1712,#4a0b08 55%,#120404);color:#f6eeea;text-align:center;padding:22px 16px}
+header img{width:min(260px,70%);height:auto}
+header h1{font:700 26px "Zilla Slab",Georgia,serif;margin:8px 0 0}
+main{max-width:760px;margin:auto;padding:24px 16px 60px}
+section{border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+h2{font:700 21px "Zilla Slab",Georgia,serif;margin:0 0 8px}
+p{margin:0 0 12px}
+.mute{color:var(--mute);font-size:14px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
+input[type=password],input[type=text]{width:100%;font:16px Inter,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
+input:focus{outline:2px solid var(--sel);outline-offset:1px}
+button,.file{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:10px;border:0;background:var(--sel);color:#fff;font:600 16px Inter,sans-serif;cursor:pointer;margin-top:14px}
+button.sec{background:none;color:var(--sel);border:1.5px solid var(--sel)}
+button[disabled]{opacity:.55;cursor:wait}
+.file input{display:none}
+.msg{margin-top:12px;font-size:15px;font-weight:500}
+.msg.err{color:var(--sel)}.msg.ok{color:var(--ok)}
+.msg:empty{display:none}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.t-new{background:#d9f2e2;color:#1d6b3a}.t-upd{background:#fbecc7;color:#7a5600}.t-err{background:#fbd9d6;color:#8e1b14}.t-del{background:#eee;color:#555}
+.row{display:flex;gap:10px;align-items:center;margin-top:12px}
+.row input{width:22px;height:22px}
+.row label{margin:0;font-weight:500}
+.x{background:none;color:var(--sel);border:0;min-height:36px;padding:0 6px;margin:0;font-size:14px;text-decoration:underline}
+.hide{display:none}
+details{margin-top:6px}summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<header><img src="hott-metall-cut.webp" alt="Hott Metall" width="900" height="411"><h1>Área do organizador</h1></header>
+<main>
+<section id="vLoad"><p class="mute">Carregando…</p></section>
+
+<section id="vSetup" class="hide">
+  <h2>Primeira configuração</h2>
+  <p class="mute">Cole a chave de acesso do GitHub e crie a senha que você vai usar para atualizar os resultados. Isso é feito uma vez só.</p>
+  <label for="sTok">Chave de acesso do GitHub (token)</label><input id="sTok" type="password" autocomplete="off">
+  <label for="sP1">Nova senha (mínimo 10 caracteres)</label><input id="sP1" type="password" autocomplete="new-password">
+  <label for="sP2">Repita a senha</label><input id="sP2" type="password" autocomplete="new-password">
+  <button id="sGo" type="button">Salvar configuração</button>
+  <p class="msg" id="sMsg"></p>
+</section>
+
+<section id="vLogin" class="hide">
+  <h2>Entrar</h2>
+  <label for="lP">Senha</label><input id="lP" type="password" autocomplete="current-password">
+  <button id="lGo" type="button">Entrar</button>
+  <p class="msg" id="lMsg"></p>
+</section>
+
+<div id="vMain" class="hide">
+  <section>
+    <h2>Anexar resultados</h2>
+    <p class="mute">Escolha o PDF do ranking (pode ser o acumulado com todas as categorias, ou um PDF por categoria). Categorias com o mesmo nome são substituídas; as novas são acrescentadas. Nada vai para o site até você tocar em Publicar.</p>
+    <label class="file" for="fIn">Escolher PDFs<input id="fIn" type="file" accept="application/pdf,.pdf" multiple></label>
+    <p class="msg" id="fMsg"></p>
+    <div id="fRes"></div>
+  </section>
+  <section>
+    <h2>Publicar</h2>
+    <label for="dt">Data mostrada no site ("Classificação atualizada em")</label><input id="dt" type="text" inputmode="numeric" placeholder="dd/mm/aaaa">
+    <div class="row"><input id="onlyNew" type="checkbox"><label for="onlyNew">Tirar do site as categorias que não estão nos PDFs anexados</label></div>
+    <button id="pub" type="button">Publicar no site</button>
+    <p class="msg" id="pMsg"></p>
+  </section>
+  <section>
+    <h2>Categorias no site</h2>
+    <p class="mute" id="cInfo"></p>
+    <div id="cList"></div>
+  </section>
+  <details><summary>Trocar senha</summary>
+    <label for="nP1">Nova senha (mínimo 10 caracteres)</label><input id="nP1" type="password" autocomplete="new-password">
+    <label for="nP2">Repita a nova senha</label><input id="nP2" type="password" autocomplete="new-password">
+    <button id="nGo" class="sec" type="button">Trocar senha</button>
+    <p class="msg" id="nMsg"></p>
+  </details>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+/* HM_PARSER_START */
+const HM_GROUPS=['Potro do Futuro','Derby','Tira Boi','Aberta','Profissional','Amador','Jovem'];
+const HM_ORDER=['Aberta','Profissional','Amador','Jovem','Derby','Potro do Futuro','Tira Boi','Outras'];
+function hmSlug(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}
+function hmName(fileName,headerCat){
+  let n=String(fileName||'').normalize('NFC').replace(/\.pdf$/i,'').replace(/_/g,' ');
+  n=n.split(/\s+-\s+/)[0].replace(/\s+/g,' ').trim();
+  let g=HM_GROUPS.find(x=>n.toLowerCase().startsWith(x.toLowerCase()));
+  if(!g&&headerCat){n=headerCat.replace(/^RS\b\s*-?\s*/,'').replace(/\s+-\s+/g,' ').replace(/\s+/g,' ').trim();g=HM_GROUPS.find(x=>n.toLowerCase().startsWith(x.toLowerCase()))}
+  let sub;
+  if(g){sub=n.slice(g.length).trim()||n}else{g='Outras';sub=n}
+  if(g==='Tira Boi'){sub=sub.charAt(0).toUpperCase()+sub.slice(1).toLowerCase();n='Tira Boi '+sub}
+  return {id:hmSlug(n),nome:g==='Outras'?n:(g+' '+sub),grupo:g,sub};
+}
+function hmLines(items){
+  const rows=[];
+  for(const it of items){
+    if(!it.str||!it.str.trim())continue;
+    const x=it.transform[4],y=it.transform[5];
+    let r=rows.find(r=>Math.abs(r.y-y)<2.5);
+    if(!r){r={y,items:[]};rows.push(r)}
+    r.items.push({x,s:it.str.trim()});
+  }
+  rows.sort((a,b)=>b.y-a.y);
+  for(const r of rows){r.items.sort((a,b)=>a.x-b.x);r.text=r.items.map(i=>i.s).join(' ').replace(/\s+/g,' ')}
+  return rows;
+}
+async function hmParse(pdfjsLib,data,fileName){
+  let pdf;try{pdf=await pdfjsLib.getDocument({data}).promise}catch(e){throw new Error('Este arquivo não abriu como PDF.')}
+  const pages=[];
+  for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();pages.push(tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],w:i.width||0,s:i.str.trim()})))}
+  if(pages.some(it=>it.some(i=>/^Os pontos são d/i.test(i.s))))return hmParseV2(pages);
+  const r=await hmParseV1(pages,fileName);return {cats:[r.cat],emitido:r.emitido};
+}
+async function hmParseV1(pages,fileName){
+  let all=[];
+  pages.forEach((items,k)=>all.push(...hmLines(items.map(i=>({str:i.s,transform:[0,0,0,0,i.x,i.y]}))).map(l=>Object.assign(l,{page:k+1}))));
+  const full=all.map(l=>l.text).join('\n');
+  const em=full.match(/Emitido em\s*(\d{2}\/\d{2}\/\d{4})/i);
+  const pi=all.findIndex(l=>/^Pontuação:/i.test(l.text));
+  if(pi<0)throw new Error('Não parece um ranking do sistema (falta a linha "Pontuação").');
+  let pont=all[pi].text.replace(/^Pontuação:\s*/i,'');
+  const nxt=all[pi+1];if(nxt&&!/^#\s/.test(nxt.text)&&!/^\d+º/.test(nxt.text)&&nxt.text.length<60&&!/Página/.test(nxt.text))pont+=' '+nxt.text;
+  const dot=pont.lastIndexOf('·')>=0?pont.indexOf('·'):-1;
+  const basis=dot>=0?pont.slice(0,dot).trim():pont.trim(), headerCat=dot>=0?pont.slice(dot+1).trim():'';
+  const solo=/tira boi/i.test(basis)&&!/—/.test(basis), conj=/^Conjunto/i.test(basis);
+  const filtro=basis.includes('—')?basis.split('—').slice(1).join('—').trim():basis;
+  let cols=null;const rows=[];
+  for(const l of all){
+    if(l.items[0]&&l.items[0].s==='#'&&/Pontos/.test(l.text)){cols=l.items.slice(1).map(i=>({x:i.x,n:i.s}));continue}
+    const m=l.items[0]&&l.items[0].s.match(/^(\d+)\s*º$/);
+    if(!m||!cols)continue;
+    const parts=cols.map(()=>[]);
+    for(const it of l.items.slice(1)){let k=0;for(let j=0;j<cols.length;j++)if(it.x>=cols[j].x-4)k=j;
+      if(/^\d+$/.test(it.s)&&it.x>cols[cols.length-1].x-40)k=cols.length-1;parts[k].push(it.s)}
+    const txt=parts.map(p=>p.join(' ').trim());
+    const pts=parseInt(txt[txt.length-1],10);
+    if(isNaN(pts)||!txt[0])throw new Error('Linha não reconhecida: '+l.text);
+    rows.push(cols.length>=3?[+m[1],txt[0],txt[1],pts]:[+m[1],txt[0],'',pts]);
+  }
+  if(!rows.length)throw new Error('Nenhuma colocação encontrada no PDF.');
+  const nm=hmName(fileName,headerCat);
+  return {cat:Object.assign(nm,{conj,solo,filtro,rows}),emitido:em?em[1]:''};
+}
+
+function hmParseV2(pages){
+  const cats=new Map();let emitido='';
+  const isNum=s=>/^(\d+|—|–|-)$/.test(s);
+  pages.forEach((items,pi)=>{
+    const em=items.find(i=>/^Emitido em/i.test(i.s));if(em){const m=em.s.match(/(\d{2}\/\d{2}\/\d{4})/);if(m)emitido=m[1]}
+    const hash=items.find(i=>i.s==='#');if(!hash)return;
+    const hy=hash.y;
+    const cols=items.filter(i=>Math.abs(i.y-hy)<2&&i.x>hash.x).sort((a,b)=>a.x-b.x).map(i=>({n:i.s,x0:i.x,xc:i.x+i.w/2,num:/Et\.|Pontos/i.test(i.s)}));
+    const tcols=cols.filter(c=>!c.num),ncols=cols.filter(c=>c.num);
+    const base=items.find(i=>/^Os pontos são d/i.test(i.s)),acc=items.find(i=>/^Acumulado:/i.test(i.s));
+    const top=base?base.y:hy+40;
+    const catItems=items.filter(i=>i.y>top+8&&!/CAMPEONATO|Emitido em/i.test(i.s)&&!(em&&Math.abs(i.y-em.y)<3));
+    const labelX=Math.max(...catItems.map(i=>i.x));
+    const label=catItems.filter(i=>i.x===labelX&&catItems.length>1).map(i=>i.s).join(' ');
+    const name=catItems.filter(i=>!(i.x===labelX&&catItems.length>1)).sort((a,b)=>b.y-a.y||a.x-b.x).map(i=>i.s).join(' ').replace(/\s+/g,' ').trim();
+    if(!name)throw new Error('Página '+(pi+1)+': não achei o nome da categoria.');
+    const foot=items.find(i=>/^Pontos por colocação/i.test(i.s));const fy=foot?foot.y:0;
+    const body=items.filter(i=>i.y<hy-3&&i.y>fy+3);
+    const anchors=body.filter(i=>i.x<tcols[0].x0-2&&/^\d+\s*º/.test(i.s)).map(i=>({y:i.y,pos:parseInt(i.s,10),tie:/=/.test(i.s),t:tcols.map(()=>[]),n:ncols.map(()=>undefined)}));
+    for(const it of body){
+      if(it.x<tcols[0].x0-2)continue;
+      let a=null,d=1e9;for(const an of anchors){const dd=Math.abs(an.y-it.y);if(dd<d){d=dd;a=an}}
+      if(!a||d>14)throw new Error('Página '+(pi+1)+': texto fora de linha: '+it.s);
+      if(isNum(it.s)&&it.x+it.w/2>ncols[0].x0-10){let k=0,b=1e9;ncols.forEach((c,j)=>{const dd=Math.abs(c.xc-(it.x+it.w/2));if(dd<b){b=dd;k=j}});a.n[k]=/^\d+$/.test(it.s)?+it.s:null}
+      else{let k=0;tcols.forEach((c,j)=>{if(it.x>=c.x0-3)k=j});a.t[k].push(it)}
+    }
+    let c=cats.get(name);
+    if(!c){const nm=hmName('',name);c=Object.assign(nm,{tipo:label,cols:tcols.map(x=>x.n),etapas:ncols.slice(0,-1).map(x=>x.n),base:base?base.s:'',acum:acc?acc.s.split('·')[0].trim():'',conj:/CAVALEIRO/i.test(label),solo:tcols.length===1,rows:[]});cats.set(name,c)}
+    for(const a of anchors){
+      const t=a.t.map(arr=>arr.sort((p,q)=>q.y-p.y||p.x-q.x).map(i=>i.s).join(' ').replace(/\s+/g,' ').trim());
+      const tot=a.n[a.n.length-1],et=a.n.slice(0,-1);
+      if(tot==null||!t[0]||et.some(v=>v===undefined))throw new Error('Página '+(pi+1)+': linha incompleta na posição '+a.pos);
+      const sum=et.reduce((s,v)=>s+(v||0),0);if(sum!==tot)throw new Error('Página '+(pi+1)+': total não confere na posição '+a.pos+' ('+t[0]+')');
+      c.rows.push([a.pos,t[0],t[1]||'',tot,et,a.tie]);
+    }
+  });
+  if(!cats.size)throw new Error('Nenhuma categoria encontrada no PDF.');
+  return {cats:[...cats.values()],emitido};
+}
+function hmSort(cats){return cats.sort((a,b)=>(HM_ORDER.indexOf(a.grupo)-HM_ORDER.indexOf(b.grupo))||a.sub.localeCompare(b.sub,'pt-BR'))}
+
+{
+const host=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'sitiotalayeh';
+const repo=(location.pathname.split('/').filter(Boolean)[0])||'hott-metall';
+const OWNER=location.hostname.endsWith('.github.io')?host:'sitiotalayeh', REPO=location.hostname.endsWith('.github.io')?repo:'hott-metall', BR='main';
+const API=`https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const show=v=>{for(const k of['vLoad','vSetup','vLogin','vMain'])$(k).classList.toggle('hide',k!==v)};
+const msg=(id,t,cls)=>{const m=$(id);m.textContent=t||'';m.className='msg'+(cls?' '+cls:'')};
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const b64e=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+const b64d=s=>Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0));
+const enc=new TextEncoder(),dec=new TextDecoder();
+async function key(pass,salt){const k=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(tok,pass){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(pass,salt),enc.encode(tok)));return {v:1,salt:b64e(salt),iv:b64e(iv),ct:b64e(ct)}}
+async function open_(cfg,pass){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(cfg.iv)},await key(pass,b64d(cfg.salt)),b64d(cfg.ct));return dec.decode(pt)}
+let TOKEN='',CFG=null,DATA=null,DSHA=null,CSHA=null,PENDING=[];
+const H=()=>({Authorization:'Bearer '+TOKEN,Accept:'application/vnd.github+json'});
+async function getFile(path,auth){const r=await fetch(API+path+'?ref='+BR+'&t='+Date.now(),{headers:auth?H():{Accept:'application/vnd.github+json'},cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw new Error('GitHub respondeu '+r.status);const j=await r.json();return {text:dec.decode(b64d(j.content)),sha:j.sha}}
+async function putFile(path,text,sha,message){const body={message,content:b64e(enc.encode(text)),branch:BR};if(sha)body.sha=sha;const r=await fetch(API+path,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify(body)});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error((r.status===401||r.status===403)?'A chave do GitHub não tem permissão ou expirou.':(r.status===409?'O arquivo mudou no GitHub. Entre de novo e repita.':'GitHub respondeu '+r.status+' '+(j.message||'')))}return (await r.json()).content.sha}
+
+async function boot(){
+  try{const c=await getFile('config.json',false);if(c){CFG=JSON.parse(c.text);CSHA=c.sha;show('vLogin');$('lP').focus()}else show('vSetup')}
+  catch(e){$('vLoad').innerHTML='<p class="msg err">Não foi possível falar com o GitHub agora. Tente de novo em alguns minutos.</p>'}
+}
+$('sGo').onclick=async()=>{
+  const tok=$('sTok').value.trim(),p1=$('sP1').value,p2=$('sP2').value;
+  if(!tok)return msg('sMsg','Cole a chave do GitHub.','err');if(p1.length<10)return msg('sMsg','A senha precisa ter pelo menos 10 caracteres.','err');if(p1!==p2)return msg('sMsg','As senhas não são iguais.','err');
+  $('sGo').disabled=true;msg('sMsg','Testando a chave…');TOKEN=tok;
+  try{const cfg=await seal(tok,p1);CSHA=await putFile('config.json',JSON.stringify(cfg),null,'Configura área do organizador');CFG=cfg;msg('sMsg','');await enter()}
+  catch(e){TOKEN='';msg('sMsg',e.message,'err')}finally{$('sGo').disabled=false}
+};
+async function login(){
+  $('lGo').disabled=true;msg('lMsg','Verificando…');
+  try{TOKEN=await open_(CFG,$('lP').value)}catch(e){msg('lMsg','Senha incorreta.','err');$('lGo').disabled=false;return}
+  try{await enter();msg('lMsg','')}catch(e){msg('lMsg',e.message,'err')}finally{$('lGo').disabled=false}
+}
+$('lGo').onclick=login;$('lP').onkeydown=e=>{if(e.key==='Enter')login()};
+async function enter(){
+  const d=await getFile('data.json',true);
+  DATA=d?JSON.parse(d.text):{atualizado:'',cats:[]};DSHA=d?d.sha:null;
+  $('dt').value=DATA.atualizado||'';PENDING=[];renderRes();renderList();show('vMain');
+}
+function renderList(){
+  const n=DATA.cats.length;$('cInfo').textContent=n?`${n} categorias publicadas${DATA.atualizado?', atualizadas em '+DATA.atualizado:''}.`:'Nenhuma categoria publicada.';
+  $('cList').innerHTML=n?'<table><thead><tr><th>Categoria</th><th class="n">Colocados</th><th></th></tr></thead><tbody>'+DATA.cats.map((c,i)=>`<tr><td>${esc(c.grupo)} · ${esc(c.sub)}</td><td class="n">${c.rows.length}</td><td class="n"><button class="x" data-del="${i}" type="button">Tirar</button></td></tr>`).join('')+'</tbody></table>':'';
+}
+$('cList').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;const c=DATA.cats[+b.dataset.del];
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmar';return}
+  b.disabled=true;try{const next=Object.assign({},DATA,{cats:DATA.cats.filter(x=>x!==c)});DSHA=await putFile('data.json',JSON.stringify(next),DSHA,'Remove categoria '+c.nome);DATA=next;renderList();msg('pMsg','Categoria '+c.nome+' retirada. O site atualiza em 1 a 2 minutos.','ok')}catch(err){msg('pMsg',err.message,'err');b.disabled=false}};
+function renderRes(){
+  if(!PENDING.length){$('fRes').innerHTML='';return}
+  const ids=new Set(DATA.cats.map(c=>c.id));
+  $('fRes').innerHTML='<table><thead><tr><th>Arquivo / categoria</th><th class="n">Colocados</th><th class="n">Situação</th></tr></thead><tbody>'+PENDING.map(p=>p.err?`<tr><td>${esc(p.file)}<br><span class="mute">${esc(p.err)}</span></td><td></td><td class="n"><span class="tag t-err">Erro</span></td></tr>`:`<tr><td>${esc(p.cat.grupo)} · ${esc(p.cat.sub)}<br><span class="mute">${esc(p.file)}</span></td><td class="n">${p.cat.rows.length}</td><td class="n">${ids.has(p.cat.id)?'<span class="tag t-upd">Atualiza</span>':'<span class="tag t-new">Nova</span>'}</td></tr>`).join('')+'</tbody></table>';
+}
+$('fIn').onchange=async()=>{
+  const files=[...$('fIn').files];if(!files.length)return;
+  if(!window.pdfjsLib){msg('fMsg','Não foi possível carregar o leitor de PDF. Verifique a conexão.','err');return}
+  msg('fMsg','Lendo '+files.length+' PDF(s)…');
+  const byId=new Map(PENDING.filter(p=>!p.err).map(p=>[p.cat.id,p]));const errs=PENDING.filter(p=>p.err);
+  for(const f of files){try{const r=await hmParse(pdfjsLib,new Uint8Array(await f.arrayBuffer()),f.name);for(const c of r.cats)byId.set(c.id,{file:f.name,cat:c,emitido:r.emitido});if(r.cats.length>5)$('onlyNew').checked=true}catch(e){errs.push({file:f.name,err:e.message||'Erro ao ler o PDF.'})}}
+  PENDING=[...byId.values(),...errs];
+  const dates=PENDING.filter(p=>p.emitido).map(p=>p.emitido.split('/').reverse().join('-')).sort();
+  if(dates.length)$('dt').value=dates[dates.length-1].split('-').reverse().join('/');
+  const okN=byId.size;msg('fMsg',`${okN} categoria(s) pronta(s) para publicar`+(errs.length?`, ${errs.length} com erro.`:'.'),errs.length?'err':'ok');
+  $('fIn').value='';renderRes();
+};
+$('pub').onclick=async()=>{
+  const ready=PENDING.filter(p=>!p.err);const dt=$('dt').value.trim();
+  if(!ready.length)return msg('pMsg','Anexe pelo menos um PDF antes de publicar.','err');
+  if(dt&&!/^\d{2}\/\d{2}\/\d{4}$/.test(dt))return msg('pMsg','Escreva a data no formato dd/mm/aaaa.','err');
+  if($('pub').dataset.sure!=='1'){$('pub').dataset.sure='1';$('pub').textContent='Confirmar publicação';msg('pMsg',`${ready.length} categoria(s) serão publicadas`+(()=>{const k=$('onlyNew').checked?DATA.cats.filter(c=>!ready.some(p=>p.cat.id===c.id)).length:0;return k?`, e ${k} categoria(s) que não estão nos PDFs serão tiradas do site`:''})()+'. Toque de novo para confirmar.');return}
+  $('pub').disabled=true;msg('pMsg','Publicando…');
+  try{
+    const cur=await getFile('data.json',true);if(cur){DATA=JSON.parse(cur.text);DSHA=cur.sha}
+    const map=new Map(($('onlyNew').checked?[]:DATA.cats).map(c=>[c.id,c]));for(const p of ready)map.set(p.cat.id,p.cat);
+    const next=Object.assign({},DATA,{atualizado:dt,cats:hmSort([...map.values()])});
+    DSHA=await putFile('data.json',JSON.stringify(next),DSHA,'Atualiza classificação ('+ready.length+' categorias)');
+    DATA=next;PENDING=PENDING.filter(p=>p.err);renderRes();renderList();msg('fMsg','');
+    msg('pMsg','Publicado! O site mostra os novos resultados em 1 a 2 minutos.','ok');
+  }catch(e){msg('pMsg',e.message,'err')}
+  finally{$('pub').disabled=false;$('pub').dataset.sure='';$('pub').textContent='Publicar no site'}
+};
+$('nGo').onclick=async()=>{const p1=$('nP1').value,p2=$('nP2').value;
+  if(p1.length<10)return msg('nMsg','A senha precisa ter pelo menos 10 caracteres.','err');if(p1!==p2)return msg('nMsg','As senhas não são iguais.','err');
+  $('nGo').disabled=true;try{const cfg=await seal(TOKEN,p1);CSHA=await putFile('config.json',JSON.stringify(cfg),CSHA,'Troca senha');CFG=cfg;$('nP1').value=$('nP2').value='';msg('nMsg','Senha trocada.','ok')}catch(e){msg('nMsg',e.message,'err')}finally{$('nGo').disabled=false}};
+boot();
+}
+</script>
+</body>
+</html>
