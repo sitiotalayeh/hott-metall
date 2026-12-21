@@ -147,6 +147,18 @@ nav button.all[aria-current=true]{background:var(--gold);color:#1b1310}
 .tor li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px;padding:3px 0}
 .tor li i{grid-column:1/-1;display:block;height:4px;border-radius:2px;background:var(--sel);opacity:.55}
 .tor li b{font-variant-numeric:tabular-nums}
+.breg{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:16px}
+.breg .money{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0 4px}
+.breg .money div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.breg .money b{display:block;font:700 22px Inter,sans-serif;color:var(--sel);font-variant-numeric:tabular-nums}
+.breg .money span{font-size:13px;color:var(--mute)}
+.breg details{margin-top:8px}.breg summary{cursor:pointer;font-weight:700;min-height:36px}
+.regtxt{white-space:pre-line;font-size:15px;margin:8px 0 0}
+.ticket{border:2px dashed var(--sel);border-radius:14px;padding:14px 16px;margin-top:16px}
+.ticket h3{margin:0 0 6px;font:700 20px "Zilla Slab",Georgia,serif}
+.ticket .pix{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;font-weight:700;word-break:break-all}
+.sbtn{min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--sel);background:none;color:var(--sel);font:600 14px Inter,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.mine li{padding:4px 0}.ok{color:#2e7d32;font-weight:700}.wait{color:var(--gold);font-weight:700}
 .bnames{font-size:14px;color:var(--mute);margin-top:8px}
 @media(prefers-reduced-motion:no-preference){#board{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
@@ -297,6 +309,24 @@ const saveDraft=()=>{try{localStorage.setItem('hm-bolao',JSON.stringify(DRAFT))}
 function tally(get){const m=new Map();for(const a of BOL.apostas||[]){const v=get(a);if(v)m.set(v,(m.get(v)||0)+1)}return [...m.entries()].sort((a,b)=>b[1]-a[1])}
 function torBox(title,list,lab){if(!list.length)return '';const top=list[0][1];
   return `<div><h4>${esc(title)}</h4><ol>${list.slice(0,3).map(([k,n])=>`<li><span>${esc(lab(k))}</span><b>${n}</b><i style="width:${Math.round(n/top*100)}%"></i></li>`).join('')}</ol></div>`}
+const brl=v=>'R$ '+(Number(v)||0).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+let MY=[];try{MY=JSON.parse(localStorage.getItem('hm-bilhetes')||'[]')||[]}catch(e){}
+const saveMy=()=>{try{localStorage.setItem('hm-bilhetes',JSON.stringify(MY))}catch(e){}};
+const nPicks=()=>Object.keys(DRAFT).filter(k=>k.startsWith('c:')&&DRAFT[k]).length+(DRAFT.bMC?1:0)+(DRAFT.bMF?1:0);
+function regBox(){const v=+BOL.valor||0,arr=+BOL.arrecadado||0;
+  const money=v?`<p>Cada palpite custa <b>${brl(v)}</b>. A aposta só vale depois que o pagamento for confirmado.</p><div class="money"><div><span>Total arrecadado</span><b>${brl(arr)}</b></div><div><span>Competidores (${esc(BOL.pc)}%)</span><b>${brl(arr*(+BOL.pc||0)/100)}</b></div><div><span>Apostadores (${esc(BOL.pa)}%)</span><b>${brl(arr*(+BOL.pa||0)/100)}</b></div><div><span>Organização (${esc(BOL.po)}%)</span><b>${brl(arr*(+BOL.po||0)/100)}</b></div></div>`:'';
+  const reg=BOL.regulamento?`<details${v?'':' open'}><summary>Regulamento do bolão</summary><p class="regtxt">${esc(BOL.regulamento)}</p></details>`:'';
+  return money||reg?`<div class="breg">${money}${reg}</div>`:''}
+function payBox(tk){const v=+tk.valor||0;if(!v)return '';
+  const wa=BOL.whats?`https://wa.me/${String(BOL.whats).replace(/\D/g,'')}?text=${encodeURIComponent('Comprovante do bolão Hott Metall\nBilhete '+tk.b+'\nNome: '+tk.n+'\nValor: '+brl(v))}`:'';
+  return `<p>Pague <b>${brl(v)}</b> no Pix abaixo${BOL.pixNome?' (em nome de '+esc(BOL.pixNome)+')':''} e envie o comprovante com o número do bilhete.</p>
+  <div class="pix"><span>${esc(BOL.pix||'')}</span><button class="sbtn" type="button" data-copy="${esc(BOL.pix||'')}">Copiar chave Pix</button></div>${wa?`<a class="sbtn" href="${esc(wa)}" target="_blank" rel="noopener">Enviar comprovante no WhatsApp</a>`:''}`}
+function mineBox(){if(!MY.length)return '';
+  return `<h3 class="bsub">Minhas apostas</h3><p class="basis">Bilhetes registrados neste celular.</p><ul class="mine">${MY.map(tk=>`<li><b>${esc(tk.b)}</b> · ${esc(tk.qtd)} palpite(s) · ${brl(tk.valor)} · ${tk.pago===true?'<span class="ok">Pago, valendo</span>':tk.pago===false?'<span class="wait">Aguardando pagamento</span>':'<span class="wait">Conferindo…</span>'}${tk.pago===false&&+tk.valor?` <details><summary>Como pagar</summary>${payBox(tk)}</details>`:''}</li>`).join('')}</ul>`}
+async function checkMine(){const by={};for(const tk of MY)(by[tk.c4]=by[tk.c4]||[]).push(tk.b);
+  for(const [c4,bs] of Object.entries(by)){try{const j=await fetch(BOL.url+(BOL.url.includes('?')?'&':'?')+'b='+encodeURIComponent(bs.join(','))+'&c='+c4+'&t='+Date.now()).then(r=>r.json());
+    for(const tk of MY)if(tk.c4===c4&&j.status&&tk.b in j.status)tk.pago=j.status[tk.b]}catch(e){}}
+  saveMy();if(VIEW==='bolao'){const m=document.getElementById('mine');if(m)m.innerHTML=mineBox()}}
 function showBolao(){
   const PE=people(),aps=BOL.apostas||[],open=!!BOL.aberto;
   const opt=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</option>`;
@@ -305,42 +335,48 @@ function showBolao(){
     <div>${pSel('bMC','Melhor competidor')}</div><div>${pSel('bMF','Melhor competidora')}</div></div></div>
     ${GROUPS.map(g=>`<h3 class="bsub">${esc(g)}</h3><div class="bform">`+CATS.filter(c=>c.grupo===g).map(c=>{const k='c:'+c.id;
       return `<div><label for="b_${esc(c.id)}">${esc(c.sub)}</label><select id="b_${esc(c.id)}" data-k="${esc(k)}"${DRAFT[k]?' class="on"':''}>${opt('','Sem palpite')}${c.rows.map(r=>opt(rKey(r),r[0]+'º '+rLabel(c,r)+' ('+r[3]+' pts)',DRAFT[k]===rKey(r))).join('')}</select></div>`}).join('')+'</div>').join('')}
-    <div class="bgo"><button class="pdf" id="bSend" type="button">Registrar minha aposta</button><span class="count" id="bCount"></span><p class="msg" id="bMsg" role="status"></p></div>`
-    :`<p class="empty">As apostas estão encerradas.</p>`;
+    <div class="bgo"><button class="pdf" id="bSend" type="button">Registrar aposta</button><span class="count" id="bCount"></span><p class="msg" id="bMsg" role="status"></p></div>`
+    :'';
   const fin=CATS.filter(finished);const res=BOL.resultado||{};
   let rank='';
   if(aps.length&&(fin.length||res.mc||res.mf)){
     const champ=new Map(fin.map(c=>[c.id,new Set(c.rows.filter(r=>r[0]===1).map(rKey))]));
-    const sc=aps.map(a=>{let p=0;for(const [id,s] of champ)if(a.p&&s.has(a.p[id]))p++;if(res.mc&&norm(a.mc||'')===norm(res.mc))p++;if(res.mf&&norm(a.mf||'')===norm(res.mf))p++;return [a.n,p]}).sort((x,y)=>y[1]-x[1]);
+    const sc=aps.map(a=>{let p=0;for(const [id,s] of champ)if(a.p&&s.has(a.p[id]))p++;if(res.mc&&norm(a.mc||'')===norm(res.mc))p++;if(res.mf&&norm(a.mf||'')===norm(res.mf))p++;return [a.n+(a.b?' ('+a.b+')':''),p]}).sort((x,y)=>y[1]-x[1]);
     let pos=0,last=null;rank=`<h3 class="bsub">Ranking do bolão</h3><p class="basis">1 ponto por acerto de campeão de categoria e por acerto de melhor competidor e competidora.</p><div class="scroll"><table><thead><tr><th>Pos.</th><th>Apostador</th><th class="n">Acertos</th></tr></thead><tbody>${sc.map((s,i)=>{if(s[1]!==last){pos=i+1;last=s[1]}return `<tr${pcls(pos)}><td><span class="pos">${pos}º</span></td><td class="who">${esc(s[0])}</td><td class="n pts">${s[1]}</td></tr>`}).join('')}</tbody></table></div>`;
   }
   const names=new Map(CATS.flatMap(c=>c.rows.map(r=>[c.id+'#'+rKey(r),rLabel(c,r)])));
-  const tor=aps.length?`<h3 class="bsub">Torcida</h3><p class="basis">${aps.length} ${aps.length===1?'aposta registrada':'apostas registradas'}. Os mais votados em cada disputa:</p><div class="tor">${torBox('Melhor competidor',tally(a=>a.mc),x=>x)}${torBox('Melhor competidora',tally(a=>a.mf),x=>x)}${CATS.map(c=>torBox(c.grupo+' · '+c.sub,tally(a=>a.p&&a.p[c.id]),k=>names.get(c.id+'#'+k)||k.replace('|',' · '))).join('')}</div><details class="bnames"><summary>Quem já apostou</summary><p>${aps.map(a=>esc(a.n)+(a.c?' ('+esc(a.c)+')':'')).join(', ')}</p></details>`:'';
-  board.innerHTML=`<div class="head"><div><small>Brincadeira entre os competidores</small><h2>Bolão do campeonato</h2></div></div>
-  <p class="bintro">${open?'Escolha quem você acha que vai ser campeão de cada categoria e o melhor competidor e a melhor competidora do campeonato. Não precisa palpitar em todas. Para mudar a aposta depois, é só registrar de novo com o mesmo nome e celular.':'Veja abaixo a torcida de cada categoria.'}</p>${form}${rank}${tor}`;
+  const tor=aps.length?`<h3 class="bsub">Torcida</h3><p class="basis">${aps.length} ${aps.length===1?'bilhete pago':'bilhetes pagos'}${BOL.pendentes?`, ${BOL.pendentes} aguardando pagamento`:''}. Os mais votados em cada disputa (só bilhetes pagos):</p><div class="tor">${torBox('Melhor competidor',tally(a=>a.mc),x=>x)}${torBox('Melhor competidora',tally(a=>a.mf),x=>x)}${CATS.map(c=>torBox(c.grupo+' · '+c.sub,tally(a=>a.p&&a.p[c.id]),k=>names.get(c.id+'#'+k)||k.replace('|',' · '))).join('')}</div><details class="bnames"><summary>Quem já apostou</summary><p>${[...new Map(aps.map(a=>[norm(a.n),esc(a.n)+(a.c?' ('+esc(a.c)+')':'')])).values()].join(', ')}</p></details>`:'';
+  board.innerHTML=`<div class="head"><div><small>Bolão</small><h2>Bolão do campeonato</h2></div></div>
+  ${regBox()}<div id="tk"></div><div id="mine">${mineBox()}</div>
+  <p class="bintro">${open?'Escolha quem vai ser campeão em quantas categorias quiser, e o melhor competidor e a melhor competidora. Cada escolha é um palpite. Pode registrar quantas apostas quiser: cada uma vira um bilhete.':'As apostas estão encerradas. Veja abaixo a torcida de cada categoria.'}</p>${open?form:''}${rank}${tor}`;
   mark('bolao','Bolão do campeonato');VIEW='bolao';
-  bCount();
+  bCount();if(MY.length)checkMine();
 }
-function bCount(){const e=document.getElementById('bCount');if(e){const n=Object.keys(DRAFT).filter(k=>k.startsWith('c:')&&DRAFT[k]).length;e.textContent=n?n+(n===1?' categoria escolhida':' categorias escolhidas'):''}}
+function bCount(){const e=document.getElementById('bCount');if(e){const n=nPicks(),v=+BOL.valor||0;e.textContent=n?n+(n===1?' palpite':' palpites')+(v?' · total '+brl(n*v):''):''}}
 board.addEventListener('change',e=>{const t=e.target;if(t.id==='tCh'||t.id==='tAp'){OPT[t.id==='tCh'?'ch':'ap']=t.checked;try{localStorage.setItem('hm-opt',JSON.stringify(OPT))}catch(x){}q.value.trim().length>=2?showSearch(q.value):VIEW==='todas'?showAll():showCat(cur);return}if(t.id==='rTop'){OPT.top=+t.value;try{localStorage.setItem('hm-opt',JSON.stringify(OPT))}catch(x){}showAll();return}if(!t.dataset||!t.dataset.k)return;DRAFT[t.dataset.k]=t.value;if(t.tagName==='SELECT')t.classList.toggle('on',!!t.value);saveDraft();bCount()});
 board.addEventListener('input',e=>{const t=e.target;if(t.tagName==='INPUT'&&t.dataset.k){DRAFT[t.dataset.k]=t.value;saveDraft()}});
-board.addEventListener('click',async e=>{const btn=e.target.closest('#bSend');if(!btn)return;
+board.addEventListener('click',async e=>{const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);cp.textContent='Chave copiada'}catch(x){cp.textContent='Copie a chave ao lado'}return}
+  const btn=e.target.closest('#bSend');if(!btn)return;
   const m=document.getElementById('bMsg');const n=(DRAFT.bN||'').trim(),tel=(DRAFT.bT||'').replace(/\D/g,'');
   if(n.length<3){m.textContent='Escreva seu nome.';document.getElementById('bN').focus();return}
   if(tel.length<10){m.textContent='Escreva seu celular com DDD.';document.getElementById('bT').focus();return}
   const p={};for(const c of CATS){const k=DRAFT['c:'+c.id];if(k&&c.rows.some(r=>rKey(r)===k))p[c.id]=k}
   if(!Object.keys(p).length&&!DRAFT.bMC&&!DRAFT.bMF){m.textContent='Escolha pelo menos um palpite.';return}
-  const pay={n,t:tel,c:(DRAFT.bC||'').trim(),mc:DRAFT.bMC||'',mf:DRAFT.bMF||'',p};
+  const pay={n,t:tel,c:(DRAFT.bC||'').trim(),mc:DRAFT.bMC||'',mf:DRAFT.bMF||'',p,u:+BOL.valor||0};
   btn.disabled=true;m.textContent='Registrando…';
   try{const r=await fetch(BOL.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(pay)});const j=await r.json();
     if(!j.ok)throw new Error(j.erro||'');
-    await loadBol();showBolao();const mm=document.getElementById('bMsg');if(mm)mm.textContent=j.novo?'Aposta registrada! Boa sorte.':'Aposta atualizada! Boa sorte.'}
+    const tk={b:j.bilhete,n,qtd:j.qtd,valor:j.valor,c4:tel.slice(-4),pago:+j.valor?false:null};MY.unshift(tk);saveMy();
+    for(const k of Object.keys(DRAFT))if(k.startsWith('c:')||k==='bMC'||k==='bMF')delete DRAFT[k];saveDraft();
+    await loadBol();showBolao();
+    document.getElementById('tk').innerHTML=`<div class="ticket"><h3>Aposta registrada: bilhete ${esc(tk.b)}</h3><p>${esc(tk.qtd)} palpite(s)${+tk.valor?' · total '+brl(tk.valor):''}.</p>${+tk.valor?payBox(tk)+'<p class="basis">Assim que a organização confirmar o pagamento, a aposta passa a contar no site.</p>':''}</div>`;
+    document.getElementById('tk').scrollIntoView({behavior:'smooth',block:'start'})}
   catch(err){btn.disabled=false;m.textContent=err.message||'Não foi possível registrar agora. Verifique a conexão e tente de novo.'}
 });
 async function loadBol(){const cfg=await fetch('bolao.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
   if(!cfg||!cfg.url)return false;let aps=[];
-  try{const j=await fetch(cfg.url+(cfg.url.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.json());aps=j.apostas||[]}catch(e){}
-  BOL={aberto:!!cfg.aberto,url:cfg.url,resultado:cfg.resultado||{},apostas:aps};return true}
+  let pend=0,arr=0;try{const j=await fetch(cfg.url+(cfg.url.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.json());aps=j.apostas||[];pend=j.pendentes||0;arr=j.arrecadado||0}catch(e){}
+  BOL=Object.assign({},cfg,{aberto:!!cfg.aberto,resultado:cfg.resultado||{},apostas:aps,pendentes:pend,arrecadado:arr});return true}
 
 nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.id)});
 board.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(b.dataset.id);if(e.target.closest('#pdf'))makePdf()});

@@ -21,6 +21,8 @@ h2{font:700 21px "Zilla Slab",Georgia,serif;margin:0 0 8px}
 p{margin:0 0 12px}
 .mute{color:var(--mute);font-size:14px}
 label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
+
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
 textarea{width:100%;font:15px Inter,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 input[type=password],input[type=text]{width:100%;font:16px Inter,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
 input:focus{outline:2px solid var(--sel);outline-offset:1px}
@@ -89,8 +91,14 @@ details{margin-top:6px}summary{cursor:pointer;font-weight:600}
   </section>
   <section>
     <h2>Bolão</h2>
-    <p class="mute">As apostas vão sozinhas para a sua planilha do Google. Aqui você só cola o link da planilha (uma vez) e abre ou fecha as apostas. Para tirar uma aposta, apague a linha na planilha.</p>
+    <p class="mute">As apostas vão sozinhas para a sua planilha do Google, cada uma com um número de bilhete. Quando o Pix cair, marque a caixinha "Pago" na linha do bilhete: só os pagos contam no site. Para tirar uma aposta, apague a linha.</p>
     <label for="bU">Link do bolão (App da Web do Google, termina em /exec)</label><input id="bU" type="text" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
+    <label for="bV">Valor de cada palpite (R$)</label><input id="bV" type="text" inputmode="decimal" placeholder="10,00">
+    <div class="grid3"><div><label for="bPc">% competidores</label><input id="bPc" type="text" inputmode="decimal"></div><div><label for="bPa">% apostadores</label><input id="bPa" type="text" inputmode="decimal"></div><div><label for="bPo">% organização</label><input id="bPo" type="text" inputmode="decimal"></div></div>
+    <label for="bPix">Chave Pix para receber</label><input id="bPix" type="text" autocomplete="off">
+    <label for="bPixN">Nome de quem recebe o Pix</label><input id="bPixN" type="text">
+    <label for="bW">WhatsApp para receber os comprovantes (com DDD)</label><input id="bW" type="text" inputmode="tel" placeholder="67 99999-9999">
+    <label for="bReg">Regulamento do bolão (aparece no site)</label><textarea id="bReg" rows="8"></textarea>
     <div class="row"><input id="bOpen" type="checkbox"><label for="bOpen">Apostas abertas</label></div>
     <button id="bCfg" type="button">Salvar bolão</button>
     <p class="msg" id="bCMsg"></p>
@@ -255,19 +263,25 @@ async function enter(){
   DATA=d?JSON.parse(d.text):{atualizado:'',cats:[]};DSHA=d?d.sha:null;
   $('dt').value=DATA.atualizado||'';PENDING=[];renderRes();renderList();
   const b=await getFile('bolao.json',true);BOL=b?JSON.parse(b.text):{aberto:false,url:''};BSHA=b?b.sha:null;
-  $('bU').value=BOL.url||'';$('bOpen').checked=!!BOL.aberto;countBol();show('vMain');
+  $('bU').value=BOL.url||'';$('bOpen').checked=!!BOL.aberto;const br=n=>n==null||n===''?'':String(n).replace('.',',');$('bV').value=br(BOL.valor);$('bPc').value=br(BOL.pc);$('bPa').value=br(BOL.pa);$('bPo').value=br(BOL.po);$('bPix').value=BOL.pix||'';$('bPixN').value=BOL.pixNome||'';$('bW').value=BOL.whats||'';$('bReg').value=BOL.regulamento||'';countBol();show('vMain');
 }
 /* ---------- Bolão ---------- */
 let BOL=null,BSHA=null;
 async function countBol(){if(!BOL.url){$('bInfo').textContent='';return}$('bInfo').textContent='Contando apostas…';
-  try{const j=await fetch(BOL.url+(BOL.url.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.json());const n=(j.apostas||[]).length;$('bInfo').textContent=n+(n===1?' aposta registrada.':' apostas registradas.')}
+  try{const j=await fetch(BOL.url+(BOL.url.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.json());const n=(j.apostas||[]).length,pe=j.pendentes||0;$('bInfo').textContent=`${n} bilhete(s) pago(s), ${pe} aguardando pagamento. Arrecadado: R$ ${(j.arrecadado||0).toFixed(2).replace('.',',')}.`}
   catch(e){$('bInfo').textContent='Não consegui ler a planilha por esse link. Confira se a implantação está como "Qualquer pessoa".'}}
 $('bCfg').onclick=async()=>{const u=$('bU').value.trim();
   if(u&&!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u))return msg('bCMsg','O link precisa começar com https://script.google.com/','err');
   if($('bOpen').checked&&!u)return msg('bCMsg','Cole o link do bolão antes de abrir as apostas.','err');
+  const num=id=>{const s=$(id).value.trim().replace(/\./g,'').replace(',','.');return s===''?null:Number(s)};
+  const valor=num('bV'),pc=num('bPc')||0,pa=num('bPa')||0,po=num('bPo')||0;
+  if(valor!=null&&!(valor>=0))return msg('bCMsg','Valor do palpite inválido.','err');
+  if(valor&&Math.abs(pc+pa+po-100)>0.01)return msg('bCMsg','As três porcentagens precisam somar 100%. Agora somam '+String(pc+pa+po).replace('.',',')+'%.','err');
+  if(valor&&!$('bPix').value.trim())return msg('bCMsg','Coloque a chave Pix.','err');
+  const w=$('bW').value.replace(/\D/g,'');const whats=w&&w.length<=11?'55'+w:w;
   $('bCfg').disabled=true;
   try{const cur=await getFile('bolao.json',true);const base=cur?JSON.parse(cur.text):{};BSHA=cur?cur.sha:null;
-    const next=Object.assign({},base,{url:u,aberto:$('bOpen').checked});BSHA=await putFile('bolao.json',JSON.stringify(next),BSHA,'Configura bolão');BOL=next;
+    const next=Object.assign({},base,{url:u,aberto:$('bOpen').checked,valor:valor||0,pc,pa,po,pix:$('bPix').value.trim().slice(0,120),pixNome:$('bPixN').value.trim().slice(0,80),whats,regulamento:$('bReg').value.slice(0,6000)});BSHA=await putFile('bolao.json',JSON.stringify(next),BSHA,'Configura bolão');BOL=next;
     msg('bCMsg',next.aberto?'Bolão aberto. O botão aparece no site em 1 a 2 minutos.':'Salvo. Apostas fechadas.','ok');countBol()}
   catch(e){msg('bCMsg',e.message,'err')}finally{$('bCfg').disabled=false}};
 function renderList(){
