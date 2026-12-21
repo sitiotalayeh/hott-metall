@@ -301,11 +301,11 @@ function showBolao(){
   const PE=people(),aps=BOL.apostas||[],open=!!BOL.aberto;
   const opt=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</option>`;
   const pSel=(id,lab)=>`<label for="${id}">${lab}</label><select id="${id}" data-k="${id}"${DRAFT[id]?' class="on"':''}>${opt('','Escolha…')}${PE.map(n=>opt(n,n,DRAFT[id]===n)).join('')}</select>`;
-  const form=open?`<div class="bstar"><div class="bform"><div><label for="bN">Seu nome</label><input id="bN" data-k="bN" autocomplete="name" value="${esc(DRAFT.bN||'')}"></div><div><label for="bC">Cidade</label><input id="bC" data-k="bC" value="${esc(DRAFT.bC||'')}"></div>
+  const form=open?`<div class="bstar"><div class="bform"><div><label for="bN">Seu nome</label><input id="bN" data-k="bN" autocomplete="name" value="${esc(DRAFT.bN||'')}"></div><div><label for="bC">Cidade</label><input id="bC" data-k="bC" value="${esc(DRAFT.bC||'')}"></div><div><label for="bT">Celular com DDD (não aparece no site)</label><input id="bT" data-k="bT" type="tel" inputmode="tel" autocomplete="tel" value="${esc(DRAFT.bT||'')}"></div>
     <div>${pSel('bMC','Melhor competidor')}</div><div>${pSel('bMF','Melhor competidora')}</div></div></div>
     ${GROUPS.map(g=>`<h3 class="bsub">${esc(g)}</h3><div class="bform">`+CATS.filter(c=>c.grupo===g).map(c=>{const k='c:'+c.id;
       return `<div><label for="b_${esc(c.id)}">${esc(c.sub)}</label><select id="b_${esc(c.id)}" data-k="${esc(k)}"${DRAFT[k]?' class="on"':''}>${opt('','Sem palpite')}${c.rows.map(r=>opt(rKey(r),r[0]+'º '+rLabel(c,r)+' ('+r[3]+' pts)',DRAFT[k]===rKey(r))).join('')}</select></div>`}).join('')+'</div>').join('')}
-    <div class="bgo"><button class="pdf" id="bSend" type="button">Enviar aposta pelo WhatsApp</button><span class="count" id="bCount"></span><p class="msg" id="bMsg" role="status"></p></div>`
+    <div class="bgo"><button class="pdf" id="bSend" type="button">Registrar minha aposta</button><span class="count" id="bCount"></span><p class="msg" id="bMsg" role="status"></p></div>`
     :`<p class="empty">As apostas estão encerradas.</p>`;
   const fin=CATS.filter(finished);const res=BOL.resultado||{};
   let rank='';
@@ -317,23 +317,30 @@ function showBolao(){
   const names=new Map(CATS.flatMap(c=>c.rows.map(r=>[c.id+'#'+rKey(r),rLabel(c,r)])));
   const tor=aps.length?`<h3 class="bsub">Torcida</h3><p class="basis">${aps.length} ${aps.length===1?'aposta registrada':'apostas registradas'}. Os mais votados em cada disputa:</p><div class="tor">${torBox('Melhor competidor',tally(a=>a.mc),x=>x)}${torBox('Melhor competidora',tally(a=>a.mf),x=>x)}${CATS.map(c=>torBox(c.grupo+' · '+c.sub,tally(a=>a.p&&a.p[c.id]),k=>names.get(c.id+'#'+k)||k.replace('|',' · '))).join('')}</div><details class="bnames"><summary>Quem já apostou</summary><p>${aps.map(a=>esc(a.n)+(a.c?' ('+esc(a.c)+')':'')).join(', ')}</p></details>`:'';
   board.innerHTML=`<div class="head"><div><small>Brincadeira entre os competidores</small><h2>Bolão do campeonato</h2></div></div>
-  <p class="bintro">${open?'Escolha quem você acha que vai ser campeão de cada categoria e o melhor competidor e a melhor competidora do campeonato. Não precisa palpitar em todas. Ao enviar, abre o WhatsApp com a sua aposta pronta para mandar para a organização.':'Veja abaixo a torcida de cada categoria.'}</p>${form}${rank}${tor}`;
+  <p class="bintro">${open?'Escolha quem você acha que vai ser campeão de cada categoria e o melhor competidor e a melhor competidora do campeonato. Não precisa palpitar em todas. Para mudar a aposta depois, é só registrar de novo com o mesmo nome e celular.':'Veja abaixo a torcida de cada categoria.'}</p>${form}${rank}${tor}`;
   mark('bolao','Bolão do campeonato');VIEW='bolao';
   bCount();
 }
 function bCount(){const e=document.getElementById('bCount');if(e){const n=Object.keys(DRAFT).filter(k=>k.startsWith('c:')&&DRAFT[k]).length;e.textContent=n?n+(n===1?' categoria escolhida':' categorias escolhidas'):''}}
 board.addEventListener('change',e=>{const t=e.target;if(t.id==='tCh'||t.id==='tAp'){OPT[t.id==='tCh'?'ch':'ap']=t.checked;try{localStorage.setItem('hm-opt',JSON.stringify(OPT))}catch(x){}q.value.trim().length>=2?showSearch(q.value):VIEW==='todas'?showAll():showCat(cur);return}if(t.id==='rTop'){OPT.top=+t.value;try{localStorage.setItem('hm-opt',JSON.stringify(OPT))}catch(x){}showAll();return}if(!t.dataset||!t.dataset.k)return;DRAFT[t.dataset.k]=t.value;if(t.tagName==='SELECT')t.classList.toggle('on',!!t.value);saveDraft();bCount()});
 board.addEventListener('input',e=>{const t=e.target;if(t.tagName==='INPUT'&&t.dataset.k){DRAFT[t.dataset.k]=t.value;saveDraft()}});
-board.addEventListener('click',e=>{if(!e.target.closest('#bSend'))return;
-  const m=document.getElementById('bMsg');const n=(DRAFT.bN||'').trim();
+board.addEventListener('click',async e=>{const btn=e.target.closest('#bSend');if(!btn)return;
+  const m=document.getElementById('bMsg');const n=(DRAFT.bN||'').trim(),tel=(DRAFT.bT||'').replace(/\D/g,'');
   if(n.length<3){m.textContent='Escreva seu nome.';document.getElementById('bN').focus();return}
-  const p={},lines=[];for(const c of CATS){const k=DRAFT['c:'+c.id];const i=k?c.rows.findIndex(r=>rKey(r)===k):-1;if(i>=0){p[c.id]=i;lines.push(c.nome+': '+rLabel(c,c.rows[i]))}}
-  if(!lines.length&&!DRAFT.bMC&&!DRAFT.bMF){m.textContent='Escolha pelo menos um palpite.';return}
-  const pay={v:1,d:DATE,n,c:(DRAFT.bC||'').trim(),mc:DRAFT.bMC||'',mf:DRAFT.bMF||'',p};
-  const txt=['BOLÃO HOTT METALL','Nome: '+n+(pay.c?' ('+pay.c+')':''),'','Melhor competidor: '+(pay.mc||'—'),'Melhor competidora: '+(pay.mf||'—'),'',...lines,'','Código da aposta (não apague):','HMB1.'+b64u(JSON.stringify(pay))].join('\n');
-  m.textContent='Abrindo o WhatsApp… Depois é só tocar em enviar.';
-  location.href='https://wa.me/'+String(BOL.whats||'').replace(/\D/g,'')+'?text='+encodeURIComponent(txt);
+  if(tel.length<10){m.textContent='Escreva seu celular com DDD.';document.getElementById('bT').focus();return}
+  const p={};for(const c of CATS){const k=DRAFT['c:'+c.id];if(k&&c.rows.some(r=>rKey(r)===k))p[c.id]=k}
+  if(!Object.keys(p).length&&!DRAFT.bMC&&!DRAFT.bMF){m.textContent='Escolha pelo menos um palpite.';return}
+  const pay={n,t:tel,c:(DRAFT.bC||'').trim(),mc:DRAFT.bMC||'',mf:DRAFT.bMF||'',p};
+  btn.disabled=true;m.textContent='Registrando…';
+  try{const r=await fetch(BOL.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(pay)});const j=await r.json();
+    if(!j.ok)throw new Error(j.erro||'');
+    await loadBol();showBolao();const mm=document.getElementById('bMsg');if(mm)mm.textContent=j.novo?'Aposta registrada! Boa sorte.':'Aposta atualizada! Boa sorte.'}
+  catch(err){btn.disabled=false;m.textContent=err.message||'Não foi possível registrar agora. Verifique a conexão e tente de novo.'}
 });
+async function loadBol(){const cfg=await fetch('bolao.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  if(!cfg||!cfg.url)return false;let aps=[];
+  try{const j=await fetch(cfg.url+(cfg.url.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.json());aps=j.apostas||[]}catch(e){}
+  BOL={aberto:!!cfg.aberto,url:cfg.url,resultado:cfg.resultado||{},apostas:aps};return true}
 
 nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.id)});
 board.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(b.dataset.id);if(e.target.closest('#pdf'))makePdf()});
@@ -447,7 +454,7 @@ fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;re
   lists();cur=CATS[0].id;
   try{const s=localStorage.getItem('hm-cat');if(s&&CATS.some(c=>c.id===s))cur=s}catch(e){}
   route();
-  fetch('apostas.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b=>{if(!b||(!b.aberto&&!(b.apostas||[]).length))return;BOL=b;
+  loadBol().then(ok=>{const b=BOL;if(!ok||(!b.aberto&&!b.apostas.length))return;
     const l=document.getElementById('bolink');l.hidden=false;if(!b.aberto)l.textContent='Bolão: veja a torcida';if(q.value.trim().length>=2)showSearch(q.value);else route()}).catch(()=>{});
 }).catch(()=>{document.getElementById('date').textContent='';board.innerHTML='<p class="empty">Não foi possível carregar a classificação. Verifique a conexão e atualize a página.</p>'});
 }
