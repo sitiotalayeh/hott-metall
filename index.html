@@ -18,7 +18,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="Classificação do 1º Campeonato Hott Metall">
-<meta name="claude:search" content="Página de consulta da classificação do 1º Campeonato Hott Metall, com o ranking de cada categoria. O visitante escolhe a categoria numa lista, busca pelo nome do cavaleiro ou do cavalo e pode baixar a classificação da categoria em PDF e participar do bolão, apostando nos campeões. Visual de quadro de resultados de arena, com as logos do evento e do organizador no topo, faixa vermelha escura e tabelas de posições e pontos.">
+<meta name="claude:search" content="Página de consulta da classificação do 1º Campeonato Hott Metall, com o ranking de cada categoria. O visitante escolhe a categoria numa lista, busca pelo nome do cavaleiro ou do cavalo e pode baixar a classificação da categoria ou um relatório de todas as categorias em PDF, ver a chance de título e participar do bolão, apostando nos campeões. Visual de quadro de resultados de arena, com as logos do evento e do organizador no topo, faixa vermelha escura e tabelas de posições e pontos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -53,7 +53,7 @@ h1,h2{font-family:"Zilla Slab",Georgia,serif;letter-spacing:-.02em;line-height:1
 .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:#8a7a73}
 .wrap{max-width:1240px;margin:auto;padding:28px max(5vw,16px) 56px;display:grid;grid-template-columns:270px minmax(0,1fr);gap:36px;align-items:start}
 nav{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding-right:4px}
-nav h3{font:600 13px Inter,sans-serif;color:var(--mute);margin:18px 0 6px}
+nav h3{font:700 17px "Zilla Slab",Georgia,serif;color:var(--sel);margin:22px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--sel)}
 nav h3:first-child{margin-top:0}
 nav button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;font:15px/1.3 Inter,sans-serif;color:var(--ink);background:none;border:0;border-radius:8px;padding:9px 10px;cursor:pointer;min-height:40px;align-items:center}
 nav button:hover{background:var(--soft)}
@@ -104,7 +104,16 @@ mark{background:color-mix(in srgb,var(--gold) 45%,transparent);color:inherit;bor
 .note{margin-top:22px;font-size:13px;color:var(--mute)}
 footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);font-size:13px;color:var(--mute);text-align:center}
 @media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:20px}nav{display:none}.pick{display:block}}
-@media(max-width:600px){th,td{padding:10px 6px}td.pts{font-size:19px}.pos{min-width:38px;height:32px;font-size:14px}td.hor{font-size:14px}table.stack thead{display:none}table.stack tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}table.stack td{border:0;padding:2px 0}table.stack td.c0{grid-row:1/span 3;align-self:center}table.stack td.et{display:none}table.stack td.chc{display:none}table.stack td.ets{display:block;grid-column:2;font-size:13px;color:var(--mute)}table.stack td.who{grid-column:2}table.stack td.hor{grid-column:2;grid-row:2}table.stack td.pts{grid-column:3;grid-row:1/span 3;align-self:center}table.stack td.cat{grid-column:1/-1;padding-bottom:4px}}
+@media(max-width:600px){th,td{padding:10px 6px}td.pts{font-size:19px}.pos{min-width:38px;height:32px;font-size:14px}td.hor{font-size:14px}table.stack thead{display:none}table.stack tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}table.stack td{border:0;padding:2px 0}table.stack td.c0{grid-row:1/span 3;align-self:center}table.stack td.et{display:none}table.stack td.chc{display:none}table.stack td.apc{display:none}table.stack td.ets{display:block;grid-column:2;font-size:13px;color:var(--mute)}table.stack td.who{grid-column:2}table.stack td.hor{grid-column:2;grid-row:2}table.stack td.pts{grid-column:3;grid-row:1/span 3;align-self:center}table.stack td.cat{grid-column:1/-1;padding-bottom:4px}}
+.tog{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 0}
+.tog label,.ck{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;min-height:36px;cursor:pointer}
+.tog input,.ck input{width:20px;height:20px;accent-color:var(--sel);margin:0}
+td.apc{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.rep{border:1.5px solid var(--line);border-radius:12px;margin-bottom:22px;background:var(--soft)}
+.rep summary{cursor:pointer;font-weight:700;padding:12px 16px;min-height:44px;color:var(--sel)}
+.repb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:0 16px 16px}
+.repb select{font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+.sline{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .bolink{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:0 18px;border-radius:22px;background:var(--gold);color:#1b1310;font:700 15px Inter,sans-serif;text-decoration:none}
 .bolink:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .bintro{margin:14px 0 0;max-width:64ch}
@@ -143,6 +152,13 @@ footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);font-size:13p
   <nav id="nav" aria-label="Categorias"></nav>
   <div>
     <div class="pick"><label for="sel">Categoria</label><select id="sel"></select></div>
+    <details class="rep" id="rep"><summary>Relatório de todas as categorias (PDF)</summary>
+      <div class="repb"><label for="rTop" class="ck">Mostrar</label><select id="rTop"><option value="3">Top 3</option><option value="5">Top 5</option><option value="10" selected>Top 10</option><option value="15">Top 15</option><option value="0">Todos</option></select>
+      <label class="ck"><input type="checkbox" id="rCh" checked>Chance de título</label>
+      <label class="ck" id="rApL" hidden><input type="checkbox" id="rAp" checked>Apostas do bolão</label>
+      <button class="pdf" id="rGo" type="button">Gerar relatório</button></div>
+      <p class="msg" id="rMsg" role="status" style="padding:0 16px 12px"></p>
+    </details>
     <section id="board" aria-live="polite"></section>
     <p class="note">Posições empatadas aparecem com o mesmo número. Toque no nome de uma categoria para ver a lista completa.</p>
   </div>
@@ -195,10 +211,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const nav=document.getElementById('nav'),sel=document.getElementById('sel'),board=document.getElementById('board'),q=document.getElementById('q');
 let cur='';
+let OPT={ch:true,ap:true};try{Object.assign(OPT,JSON.parse(localStorage.getItem('hm-opt')||'{}'))}catch(e){}
+const hasAp=()=>!!(BOL&&(BOL.apostas||[]).length);
+function votesOf(c){if(!hasAp())return null;const m=new Map();for(const a of BOL.apostas){const k=a.p&&a.p[c.id];if(k)m.set(k,(m.get(k)||0)+1)}return c.rows.map(r=>m.get(r[1]+'|'+r[2])||0)}
+const togs=()=>`<div class="tog"><label><input type="checkbox" id="tCh"${OPT.ch?' checked':''}>Mostrar chance de título</label>${hasAp()?`<label><input type="checkbox" id="tAp"${OPT.ap?' checked':''}>Mostrar apostas do bolão</label>`:''}</div>`;
 
 function lists(){
 nav.innerHTML=GROUPS.map(g=>`<h3>${esc(g)}</h3>`+CATS.filter(c=>c.grupo===g).map(c=>`<button data-id="${esc(c.id)}">${esc(c.sub)}<span>${c.rows.length}</span></button>`).join('')).join('');
-sel.innerHTML=GROUPS.map(g=>`<optgroup label="${esc(g)}">`+CATS.filter(c=>c.grupo===g).map(c=>`<option value="${esc(c.id)}">${esc(c.sub)}</option>`).join('')+'</optgroup>').join('');
+sel.innerHTML=GROUPS.map(g=>`<optgroup label="${esc(g.toUpperCase())}">`+CATS.filter(c=>c.grupo===g).map(c=>`<option value="${esc(c.id)}">${esc(c.grupo)} · ${esc(c.sub)}</option>`).join('')+'</optgroup>').join('');
 }
 
 const basis=c=>c.solo?'Pontuação individual por competidor':c.conj?'Pontuação por conjunto (cavaleiro + cavalo)':'Pontuação por cavalo';
@@ -210,12 +230,12 @@ const pcls=p=>p<=3?` class="p${p}"`:'';
 const hl=(s,t)=>{if(!t)return esc(s);const n=norm(s),i=n.indexOf(t);if(i<0)return esc(s);return esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+t.length))+'</mark>'+esc(s.slice(i+t.length))};
 
 function showCat(id){
-  const c=CATS.find(x=>x.id===id)||CATS[0];cur=c.id;const ch=chOf(c);
+  const c=CATS.find(x=>x.id===id)||CATS[0];cur=c.id;const ch0=chOf(c),ch=OPT.ch?ch0:null;const vo=OPT.ap?votesOf(c):null;
   const [a,b]=cols(c);
   board.innerHTML=`<div class="head"><div><small>${esc(c.grupo)}</small><h2>${esc(c.sub)}</h2></div><div class="acts"><span class="count">${c.rows.length} ${c.rows.length===1?'pontuado':'pontuados'}</span><button class="pdf" id="pdf" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>Baixar PDF</button></div></div><p class="msg" id="msg" role="status"></p>
-  <p class="basis">${basisLine(c)}</p>
-  <div class="scroll"><table class="stack"><thead><tr><th>Pos.</th><th>${c.solo?(c.cols?a:'Competidor'):a}</th>${c.solo?'':`<th>${b}</th>`}${ETS(c).map(e=>`<th class="n et">${esc(e)}</th>`).join('')}<th class="n">Pontos</th>${ch?'<th class="n chc">Chance de título</th>':''}</tr></thead><tbody>
-  ${c.rows.map((r,ri)=>`<tr${pcls(r[0])}><td class="c0"><span class="pos">${r[0]}º</span></td><td class="who">${esc(r[1])}</td>${c.solo?'':`<td class="hor">${esc(r[2])}</td>`}${ETS(c).map((e,i)=>`<td class="n et">${ev((r[4]||[])[i])}</td>`).join('')}${ETS(c).length?`<td class="ets">${ETS(c).map((e,i)=>esc(e)+' '+ev((r[4]||[])[i])).join(' · ')}${ch?` · <b class="chm">Chance ${hmPct(ch[ri])}</b>`:''}</td>`:''}<td class="n pts">${r[3]}</td>${ch?`<td class="n chc"><span class="chv${ch[ri]>0?'':' z'}">${hmPct(ch[ri])}</span><i class="bar" style="width:${Math.round(ch[ri]*100)}%"></i></td>`:''}</tr>`).join('')}
+  <p class="basis">${basisLine(c)}</p>${ch0||hasAp()?togs():''}
+  <div class="scroll"><table class="stack"><thead><tr><th>Pos.</th><th>${c.solo?(c.cols?a:'Competidor'):a}</th>${c.solo?'':`<th>${b}</th>`}${ETS(c).map(e=>`<th class="n et">${esc(e)}</th>`).join('')}<th class="n">Pontos</th>${ch?'<th class="n chc">Chance de título</th>':''}${vo?'<th class="n apc">Apostas</th>':''}</tr></thead><tbody>
+  ${c.rows.map((r,ri)=>`<tr${pcls(r[0])}><td class="c0"><span class="pos">${r[0]}º</span></td><td class="who">${esc(r[1])}</td>${c.solo?'':`<td class="hor">${esc(r[2])}</td>`}${ETS(c).map((e,i)=>`<td class="n et">${ev((r[4]||[])[i])}</td>`).join('')}${ETS(c).length?`<td class="ets">${ETS(c).map((e,i)=>esc(e)+' '+ev((r[4]||[])[i])).join(' · ')}${ch?` · <b class="chm">Chance ${hmPct(ch[ri])}</b>`:''}${vo?` · ${vo[ri]} ${vo[ri]===1?'aposta':'apostas'}`:''}</td>`:(vo?`<td class="ets">${vo[ri]} ${vo[ri]===1?'aposta':'apostas'}</td>`:'')}<td class="n pts">${r[3]}</td>${ch?`<td class="n chc"><span class="chv${ch[ri]>0?'':' z'}">${hmPct(ch[ri])}</span><i class="bar" style="width:${Math.round(ch[ri]*100)}%"></i></td>`:''}${vo?`<td class="n apc">${vo[ri]}</td>`:''}</tr>`).join('')}
   </tbody></table></div>${ch?'<p class="chnote"><b>Chance de título</b> é só uma brincadeira, não é resultado oficial. É uma estimativa por simulação da etapa final, que considera que todos que já pontuaram vão correr a final e leva em conta o desempenho de cada um nas etapas anteriores. 0% significa que, mesmo vencendo a final, já não alcança o líder.</p>':''}`;
   for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-current',b.dataset.id===c.id);
   sel.value=c.id;
@@ -225,9 +245,10 @@ function showCat(id){
 function showSearch(raw){
   const t=norm(raw.trim());
   const hits=[];
-  for(const c of CATS)for(const r of c.rows){if(norm(r[1]).includes(t)||norm(r[2]).includes(t))hits.push([c,r])}
-  board.innerHTML=`<div class="head"><div><small>Busca</small><h2>“${esc(raw.trim())}”</h2></div><span class="count">${hits.length} ${hits.length===1?'resultado':'resultados'}</span></div>`+
-  (hits.length?`<div class="scroll"><table class="stack"><thead><tr><th>Pos.</th><th>Nome</th><th>Parceiro</th><th class="n">Pontos</th></tr></thead><tbody>${hits.map(([c,r])=>`<tr${pcls(r[0])}><td class="cat" colspan="4"><button class="chip" data-id="${esc(c.id)}">${esc(c.grupo)} · ${esc(c.sub)}</button></td></tr><tr${pcls(r[0])}><td class="c0"><span class="pos">${r[0]}º</span></td><td class="who">${hl(r[1],t)}</td><td class="hor">${hl(r[2],t)}</td><td class="n pts">${r[3]}</td></tr>`).join('')}</tbody></table></div>`
+  for(const c of CATS)c.rows.forEach((r,ri)=>{if(norm(r[1]).includes(t)||norm(r[2]).includes(t))hits.push([c,r,ri])});
+  const extra=(c,ri)=>{const s=[];if(OPT.ch){const ch=chOf(c);if(ch)s.push('<b class="chm">Chance de título '+hmPct(ch[ri])+'</b>')}if(OPT.ap){const v=votesOf(c);if(v)s.push(v[ri]+(v[ri]===1?' aposta':' apostas'))}return s.length?'<span class="sline">'+s.join(' · ')+'</span>':''};
+  board.innerHTML=`<div class="head"><div><small>Busca</small><h2>“${esc(raw.trim())}”</h2></div><span class="count">${hits.length} ${hits.length===1?'resultado':'resultados'}</span></div>${togs()}`+
+  (hits.length?`<div class="scroll"><table class="stack"><thead><tr><th>Pos.</th><th>Nome</th><th>Parceiro</th><th class="n">Pontos</th></tr></thead><tbody>${hits.map(([c,r,ri])=>`<tr${pcls(r[0])}><td class="cat" colspan="4"><button class="chip" data-id="${esc(c.id)}">${esc(c.grupo)} · ${esc(c.sub)}</button></td></tr><tr${pcls(r[0])}><td class="c0"><span class="pos">${r[0]}º</span></td><td class="who">${hl(r[1],t)}</td><td class="hor">${hl(r[2],t)}${extra(c,ri)}</td><td class="n pts">${r[3]}</td></tr>`).join('')}</tbody></table></div>`
   :`<p class="empty">Nenhum cavaleiro ou cavalo encontrado com esse nome nas categorias publicadas.</p>`);
 }
 
@@ -273,7 +294,7 @@ function showBolao(){
   bCount();
 }
 function bCount(){const e=document.getElementById('bCount');if(e){const n=Object.keys(DRAFT).filter(k=>k.startsWith('c:')&&DRAFT[k]).length;e.textContent=n?n+(n===1?' categoria escolhida':' categorias escolhidas'):''}}
-board.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.k)return;DRAFT[t.dataset.k]=t.value;if(t.tagName==='SELECT')t.classList.toggle('on',!!t.value);saveDraft();bCount()});
+board.addEventListener('change',e=>{const t=e.target;if(t.id==='tCh'||t.id==='tAp'){OPT[t.id==='tCh'?'ch':'ap']=t.checked;try{localStorage.setItem('hm-opt',JSON.stringify(OPT))}catch(x){}q.value.trim().length>=2?showSearch(q.value):showCat(cur);return}if(!t.dataset||!t.dataset.k)return;DRAFT[t.dataset.k]=t.value;if(t.tagName==='SELECT')t.classList.toggle('on',!!t.value);saveDraft();bCount()});
 board.addEventListener('input',e=>{const t=e.target;if(t.tagName==='INPUT'&&t.dataset.k){DRAFT[t.dataset.k]=t.value;saveDraft()}});
 board.addEventListener('click',e=>{if(!e.target.closest('#bSend'))return;
   const m=document.getElementById('bMsg');const n=(DRAFT.bN||'').trim();
@@ -325,7 +346,10 @@ async function makePdf(){
   try{
     if(!READY){btn.disabled=true;say('Preparando o PDF…');await prep();btn.disabled=false;
       if(!window.claude){say('PDF pronto. Toque em Baixar PDF de novo para salvar ou enviar.');return}}
-    const doc=buildPdf(c);
+    await savePdf(buildPdf(c),name,say);
+  }catch(e){btn.disabled=false;say('Não foi possível gerar o PDF. Verifique a conexão e tente de novo.')}
+}
+async function savePdf(doc,name,say){
     if(window.claude&&window.claude.use){
       const dl=await window.claude.use('downloads');
       if(!dl){say('Neste aplicativo não é possível baixar arquivos. Abra o link no navegador.');return}
@@ -339,8 +363,47 @@ async function makePdf(){
       catch(e){if(e&&e.name==='AbortError'){say('');return}}
     }
     doc.save(name);say('Se o PDF abrir na tela, use o botão de compartilhar do navegador para salvar ou enviar.');
-  }catch(e){btn.disabled=false;say('Não foi possível gerar o PDF. Verifique a conexão e tente de novo.')}
 }
+function buildReport(top,wCh,wAp){
+  const lg=LG;const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});const W=210,H=doc.internal.pageSize.getHeight();
+  doc.setFillColor(74,11,8);doc.rect(0,0,W,46,'F');doc.setFillColor(143,23,18);doc.rect(0,44,W,2,'F');
+  if(lg){const h=30,w=h*lg.w/lg.h;doc.addImage(lg.d,'JPEG',(W-w)/2,6,w,h)}
+  doc.setTextColor(27,19,16);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Classificação do 1º Campeonato',W/2,60,{align:'center'});
+  doc.setFontSize(13);doc.setTextColor(142,27,20);doc.text('Todas as categorias · '+(top?'Top '+top:'Classificação completa'),W/2,68,{align:'center'});
+  let y=76;if(wCh){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(109,95,88);doc.text('Chance de título: brincadeira, estimativa por simulação da etapa final. Não é resultado oficial.',W/2,74,{align:'center',maxWidth:178});y=80}
+  const tint={1:[248,236,200],2:[232,235,239],3:[244,226,212]};let lastG='';
+  const foot=()=>{doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(109,95,88);doc.text('1º Campeonato Hott Metall · Organização Sítio Talayeh, Brasilândia-MS · '+(DATE?'Atualizado em '+DATE:''),W/2,H-10,{align:'center'})};
+  for(const c of CATS){
+    const rows=c.rows.map((r,i)=>[r,i]).filter(([r])=>!top||r[0]<=top);if(!rows.length)continue;
+    const ch=wCh?chOf(c):null,vo=wAp?votesOf(c):null;
+    const need=(c.grupo!==lastG?10:0)+10+8+Math.min(rows.length,3)*6.5;if(y+need>H-20){doc.addPage();y=18}
+    if(c.grupo!==lastG){lastG=c.grupo;doc.setFillColor(142,27,20);doc.rect(16,y,W-32,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(255);doc.text(c.grupo.toUpperCase(),19,y+5.6);y+=12}
+    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(27,19,16);doc.text(c.grupo+' · '+c.sub,16,y+4);y+=6;
+    const [a,b]=cols(c);
+    const head=[['Pos.',c.solo&&!c.cols?'Competidor':a].concat(c.solo?[]:[b]).concat(ETS(c)).concat(['Pontos']).concat(ch?['Chance']:[]).concat(vo?['Apostas']:[])];
+    const body=rows.map(([r,i])=>[r[0]+'º',r[1]].concat(c.solo?[]:[r[2]]).concat(ETS(c).map((e,k)=>String(ev((r[4]||[])[k])))).concat([String(r[3])]).concat(ch?[hmPct(ch[i])]:[]).concat(vo?[String(vo[i])]:[]));
+    const nE=ETS(c).length,pi=head[0].length-1-(ch?1:0)-(vo?1:0);
+    const cs={0:{cellWidth:13,halign:'center',fontStyle:'bold'},[pi]:{cellWidth:15,halign:'right',fontStyle:'bold'}};
+    for(let k=0;k<nE;k++)cs[pi-nE+k]={cellWidth:14,halign:'center',textColor:[109,95,88]};
+    if(ch)cs[pi+1]={cellWidth:16,halign:'right',textColor:[142,27,20],fontStyle:'bold'};if(vo)cs[pi+(ch?2:1)]={cellWidth:19,halign:'right'};
+    doc.autoTable({head,body,startY:y,margin:{left:16,right:16,bottom:18,top:16},theme:'plain',
+      styles:{font:'helvetica',fontSize:9,cellPadding:{top:1.4,bottom:1.4,left:2.5,right:2.5},textColor:[27,19,16],lineColor:[234,223,218],lineWidth:{bottom:.2}},
+      headStyles:{fillColor:[251,243,239],textColor:[109,95,88],fontStyle:'bold',fontSize:8.5},columnStyles:cs,
+      didParseCell:d=>{if(d.section==='body'){const p=rows[d.row.index][0][0];if(tint[p])d.cell.styles.fillColor=tint[p]}}});
+    y=doc.lastAutoTable.finalY+8;
+  }
+  const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);foot()}
+  return doc;
+}
+const rMsg=t=>{document.getElementById('rMsg').textContent=t};
+document.getElementById('rGo').addEventListener('click',async()=>{
+  const btn=document.getElementById('rGo');const top=+document.getElementById('rTop').value;const wCh=document.getElementById('rCh').checked,wAp=hasAp()&&document.getElementById('rAp').checked;
+  try{
+    if(!READY||(wCh&&CATS.some(c=>!(c.id in CH)))){btn.disabled=true;rMsg('Preparando o relatório…');await prep();for(const c of CATS){if(wCh&&!(c.id in CH)){chOf(c);await new Promise(r=>setTimeout(r,0))}}btn.disabled=false;if(!window.claude){rMsg('Relatório pronto. Toque em Gerar relatório de novo para salvar ou enviar.');return}}
+    const doc=buildReport(top,wCh,wAp);rMsg('');
+    await savePdf(doc,'Classificacao Hott Metall - '+(top?'Top '+top:'completa')+'.pdf',rMsg);
+  }catch(e){btn.disabled=false;rMsg('Não foi possível gerar o relatório. Verifique a conexão e tente de novo.')}
+});
 sel.addEventListener('change',()=>go(sel.value));
 q.addEventListener('input',()=>{q.value.trim().length>=2?showSearch(q.value):showCat(cur)});
 window.addEventListener('hashchange',route);
@@ -353,7 +416,7 @@ fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;re
   try{const s=localStorage.getItem('hm-cat');if(s&&CATS.some(c=>c.id===s))cur=s}catch(e){}
   route();
   fetch('apostas.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b=>{if(!b||(!b.aberto&&!(b.apostas||[]).length))return;BOL=b;
-    const l=document.getElementById('bolink');l.hidden=false;if(!b.aberto)l.textContent='Bolão: veja a torcida';if(location.hash==='#bolao')route()}).catch(()=>{});
+    const l=document.getElementById('bolink');l.hidden=false;if(!b.aberto)l.textContent='Bolão: veja a torcida';document.getElementById('rApL').hidden=!hasAp();if(q.value.trim().length>=2)showSearch(q.value);else route()}).catch(()=>{});
 }).catch(()=>{document.getElementById('date').textContent='';board.innerHTML='<p class="empty">Não foi possível carregar a classificação. Verifique a conexão e atualize a página.</p>'});
 }
 </script>
