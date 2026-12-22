@@ -295,7 +295,11 @@ async function getFile(path,auth){const r=await fetch(API+path+'?ref='+BR+'&t='+
 async function putFile(path,text,sha,message){const body={message,content:b64e(enc.encode(text)),branch:BR};if(sha)body.sha=sha;const r=await fetch(API+path,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify(body)});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error((r.status===401||r.status===403)?'A chave do GitHub não tem permissão ou expirou.':(r.status===409?'O arquivo mudou no GitHub. Entre de novo e repita.':'GitHub respondeu '+r.status+' '+(j.message||'')))}return (await r.json()).content.sha}
 
 async function boot(){
-  try{const c=await getFile('config.json',false);if(c){CFG=JSON.parse(c.text);CSHA=c.sha;show('vLogin');$('lP').focus()}else show('vSetup')}
+  try{let c=null;try{c=await getFile('config.json',false)}catch(e1){
+      /* limite de acessos sem senha do GitHub (60 por hora): lê o mesmo arquivo pelo endereço público */
+      const r=await fetch(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BR}/config.json?t=${Date.now()}`,{cache:'no-store'});
+      if(r.status===404)c=null;else if(r.ok)c={text:await r.text(),sha:null};else throw e1}
+    if(c){CFG=JSON.parse(c.text);CSHA=c.sha;show('vLogin');$('lP').focus()}else show('vSetup')}
   catch(e){$('vLoad').innerHTML='<p class="msg err">Não foi possível falar com o GitHub agora. Tente de novo em alguns minutos.</p>'}
 }
 $('sGo').onclick=async()=>{
@@ -395,7 +399,7 @@ $('pub').onclick=async()=>{
 };
 $('nGo').onclick=async()=>{const p1=$('nP1').value,p2=$('nP2').value;
   if(p1.length<10)return msg('nMsg','A senha precisa ter pelo menos 10 caracteres.','err');if(p1!==p2)return msg('nMsg','As senhas não são iguais.','err');
-  $('nGo').disabled=true;try{const cfg=await seal(TOKEN,p1);CSHA=await putFile('config.json',JSON.stringify(cfg),CSHA,'Troca senha');CFG=cfg;$('nP1').value=$('nP2').value='';msg('nMsg','Senha trocada.','ok')}catch(e){msg('nMsg',e.message,'err')}finally{$('nGo').disabled=false}};
+  $('nGo').disabled=true;try{const cfg=await seal(TOKEN,p1);CSHA=await putFile('config.json',JSON.stringify(cfg),(await getFile('config.json',true)||{}).sha||null,'Troca senha');CFG=cfg;$('nP1').value=$('nP2').value='';msg('nMsg','Senha trocada.','ok')}catch(e){msg('nMsg',e.message,'err')}finally{$('nGo').disabled=false}};
 boot();
 }
 </script>
