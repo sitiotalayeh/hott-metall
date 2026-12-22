@@ -365,12 +365,12 @@ function scoreOf(a){let t=0;const h=[0,0,0];const hit=n=>{t+=4-n;h[n-1]++};
   for(const c of CATS)for(const n of [1,2,3]){const k=pk(a,c.id,n);if(!k)continue;const kk=bKey(c,k);if(c.rows.some(r=>r[0]===n&&bKey(c,bVal(c,r))===kk))hit(n)}
   if(RKG)for(const [id,L] of [['_mc',rkList('masc')],['_mf',rkList('fem')]])for(const n of [1,2,3]){const nm=pk(a,id,n);if(!nm)continue;const r=L.find(r=>norm(r[1])===norm(nm));if(r&&r[0]===n)hit(n)}
   return {t,h}}
-function melNames(k){if(RKG&&rkList(k).length)return rkList(k).map(r=>r[1]);return null}
+function melNames(k){if(RKG&&rkList(k).length)return rkList(k).map(r=>[r[1],r[0]+'º '+r[1]+' · '+fmtP(r[3])+' pts']);return null}
 function showBolao(){
   const PE=people(),aps=BOL.apostas||[],open=!!BOL.aberto;
   const opt=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</option>`;
   const sel3=(base,lab,items,hint)=>`<div class="bcat"><b>${esc(lab)}</b>${hint?`<small class="bhint">${esc(hint)}</small>`:''}${[1,2,3].map(n=>{const k=base+n,id='s_'+k.replace(/[^a-z0-9]/gi,'_');return `<label class="b3" for="${id}"><span>${n}º</span><select id="${id}" data-k="${esc(k)}"${DRAFT[k]?' class="on"':''}>${opt('','Sem palpite')}${items.map(([v,t])=>opt(v,t,DRAFT[k]===v)).join('')}</select></label>`}).join('')}</div>`;
-  const pSel=(id,lab,L)=>sel3(id,lab,(L||PE).map(n=>[n,n]));
+  const pSel=(id,lab,L)=>sel3(id,lab,L||PE.map(n=>[n,n]));
   const form=open?`<div class="bstar"><div class="bform"><div><label for="bN">Seu nome</label><input id="bN" data-k="bN" autocomplete="name" value="${esc(DRAFT.bN||'')}"></div><div><label for="bC">Cidade</label><input id="bC" data-k="bC" value="${esc(DRAFT.bC||'')}"></div><div><label for="bT">Celular com DDD (não aparece no site)</label><input id="bT" data-k="bT" type="tel" inputmode="tel" autocomplete="tel" value="${esc(DRAFT.bT||'')}"></div>
     ${pSel('bMC','Melhor competidor',melNames('masc'))}${pSel('bMF','Melhor competidora',melNames('fem'))}</div></div>
     ${GROUPS.map(g=>`<h3 class="bsub">${esc(g)}</h3><div class="bform">`+CATS.filter(c=>c.grupo===g).map(c=>{const md=bMode(c);return sel3('c:'+c.id+'#',c.sub,c.rows.map(r=>[bVal(c,r),r[0]+'º '+(md==='cavalo'?r[1]+(r[2]?' (com '+r[2]+')':''):rLabel(c,r))+' · '+r[3]+' pts']),md==='cavalo'?'Vale o cavalo, não importa quem montar':md==='conj'?'Vale o conjunto cavaleiro + cavalo':'Vale o competidor')}).join('')+'</div>').join('')}
