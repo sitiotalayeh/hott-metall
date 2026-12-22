@@ -134,7 +134,7 @@ nav button.all[aria-current=true]{background:var(--gold);color:#1b1310}
 .bolink[hidden]{display:none}
 .bolink:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .bintro{margin:14px 0 0;max-width:64ch}
-.bcat{margin:8px 0 6px}.bcat>b{display:block;font-size:15px;margin-bottom:2px}.b3{display:grid!important;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:8px;margin:4px 0!important;font-weight:400}.b3>span{font-weight:700;color:var(--sel)}.b3 select{margin:0!important}
+.bcat{margin:8px 0 6px}.bcat>b{display:block;font-size:15px;margin-bottom:0}.bhint{display:block;font-size:12.5px;color:var(--mute,#6d5f58);margin-bottom:3px}.b3{display:grid!important;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:8px;margin:4px 0!important;font-weight:400}.b3>span{font-weight:700;color:var(--sel)}.b3 select{margin:0!important}
 .bform{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 20px;margin-top:8px}
 .bform label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:14px 0 6px}
 .bform input,.bform select{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
@@ -242,7 +242,11 @@ let cur='';
 let OPT={ch:true,ap:true,top:3};let VIEW='';try{Object.assign(OPT,JSON.parse(localStorage.getItem('hm-opt')||'{}'))}catch(e){}
 const hasAp=()=>!!(BOL&&(BOL.apostas||[]).length);
 function pk(a,id,n){const p=a.p||{};return p[id+'#'+n]||(n===1?(id==='_mc'?a.mc:id==='_mf'?a.mf:p[id]):'')||''}
-function votesOf(c){if(!hasAp())return null;const m=new Map();for(const a of BOL.apostas){const k=pk(a,c.id,1);if(k)m.set(k,(m.get(k)||0)+1)}return c.rows.map(r=>m.get(r[1]+'|'+r[2])||0)}
+/* Regra ABQM do bolão: Amador/Jovem vale o conjunto (cavaleiro + cavalo); Aberta/Profissional vale o cavalo; Tira Boi vale o competidor */
+function bMode(c){if(c.solo)return 'comp';if(/amador|jovem|fam[ií]lia|principiante/i.test(c.grupo+' '+c.sub))return 'conj';if(/aberta|profissional/i.test(c.grupo+' '+c.sub))return 'cavalo';return /CAVALEIRO/i.test(c.tipo||'')?'conj':'cavalo'}
+function bKey(c,k){k=String(k||'');return bMode(c)==='conj'?norm(k):norm(k.split('|')[0])}
+function bVal(c,r){return bMode(c)==='conj'?r[1]+'|'+r[2]:r[1]}
+function votesOf(c){if(!hasAp())return null;const m=new Map();for(const a of BOL.apostas){const k=pk(a,c.id,1);if(k){const kk=bKey(c,k);m.set(kk,(m.get(kk)||0)+1)}}return c.rows.map(r=>m.get(bKey(c,bVal(c,r)))||0)}
 const togs=()=>`<div class="tog"><label><input type="checkbox" id="tCh"${OPT.ch?' checked':''}>Mostrar chance de título</label>${hasAp()?`<label><input type="checkbox" id="tAp"${OPT.ap?' checked':''}>Mostrar palpites do bolão</label>`:''}</div>`;
 
 function lists(){
@@ -353,23 +357,23 @@ const isPick=k=>/^c:.+#[123]$/.test(k)||/^bM[CF][123]$/.test(k);
 const nPicks=()=>Object.keys(DRAFT).filter(k=>isPick(k)&&DRAFT[k]).length;
 function regBox(){const pr=BOL.premio||'Fivela do Campeonato Hott Metall';
   const reg=BOL.regulamento?`<details><summary>Regulamento do bolão</summary><p class="regtxt">${esc(BOL.regulamento)}</p></details>`:'';
-  return `<div class="breg"><p class="prize">Prêmio: ${esc(pr)}</p><p>Quem somar mais pontos ganha. O palpite é <b>grátis</b> e qualquer pessoa pode participar.</p><p>Em cada categoria, e também no melhor competidor e na melhor competidora, escolha quem vai terminar em 1º, 2º e 3º. No fim do campeonato, acertou o <b>1º lugar: 3 pontos</b>, o <b>2º: 2 pontos</b>, o <b>3º: 1 ponto</b>. Só vale se acertar a colocação exata.</p><p>Vale um palpite por pessoa (pelo celular). Se mandar de novo, o novo substitui o anterior.</p>${reg}</div>`}
+  return `<div class="breg"><p class="prize">Prêmio: ${esc(pr)}</p><p>Quem somar mais pontos ganha. O palpite é <b>grátis</b> e qualquer pessoa pode participar.</p><p>Em cada categoria, e também no melhor competidor e na melhor competidora, escolha quem vai terminar em 1º, 2º e 3º. No fim do campeonato, acertou o <b>1º lugar: 3 pontos</b>, o <b>2º: 2 pontos</b>, o <b>3º: 1 ponto</b>. Só vale se acertar a colocação exata. Nas categorias Aberta e Profissional vale o cavalo; nas Amador e Jovem, o conjunto cavaleiro + cavalo; no Tira Boi, o competidor. Pode repetir o mesmo nome em 1º, 2º e 3º se quiser, mas como cada um termina numa colocação só, no máximo um desses palpites pontua.</p><p>Vale um palpite por pessoa (pelo celular). Se mandar de novo, o novo substitui o anterior.</p>${reg}</div>`}
 function mineBox(){if(!MY.length)return '';const tk=MY[0];
   return `<h3 class="bsub">Meu palpite</h3><p class="basis">Registrado neste celular: <b>${esc(tk.b)}</b>, ${esc(tk.qtd)} escolha(s), em nome de ${esc(tk.n)}. Para mudar, altere abaixo e toque em Registrar palpite de novo.</p>`}
 const ptsPos=p=>p>=1&&p<=3?4-p:0;
 function scoreOf(a){let t=0;const h=[0,0,0];const hit=n=>{t+=4-n;h[n-1]++};
-  for(const c of CATS)for(const n of [1,2,3]){const k=pk(a,c.id,n);if(!k)continue;const r=c.rows.find(r=>rKey(r)===k);if(r&&r[0]===n)hit(n)}
+  for(const c of CATS)for(const n of [1,2,3]){const k=pk(a,c.id,n);if(!k)continue;const kk=bKey(c,k);if(c.rows.some(r=>r[0]===n&&bKey(c,bVal(c,r))===kk))hit(n)}
   if(RKG)for(const [id,L] of [['_mc',rkList('masc')],['_mf',rkList('fem')]])for(const n of [1,2,3]){const nm=pk(a,id,n);if(!nm)continue;const r=L.find(r=>norm(r[1])===norm(nm));if(r&&r[0]===n)hit(n)}
   return {t,h}}
 function melNames(k){if(RKG&&rkList(k).length)return rkList(k).map(r=>r[1]);return null}
 function showBolao(){
   const PE=people(),aps=BOL.apostas||[],open=!!BOL.aberto;
   const opt=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</option>`;
-  const sel3=(base,lab,items)=>`<div class="bcat"><b>${esc(lab)}</b>${[1,2,3].map(n=>{const k=base+n,id='s_'+k.replace(/[^a-z0-9]/gi,'_');return `<label class="b3" for="${id}"><span>${n}º</span><select id="${id}" data-k="${esc(k)}"${DRAFT[k]?' class="on"':''}>${opt('','Sem palpite')}${items.map(([v,t])=>opt(v,t,DRAFT[k]===v)).join('')}</select></label>`}).join('')}</div>`;
+  const sel3=(base,lab,items,hint)=>`<div class="bcat"><b>${esc(lab)}</b>${hint?`<small class="bhint">${esc(hint)}</small>`:''}${[1,2,3].map(n=>{const k=base+n,id='s_'+k.replace(/[^a-z0-9]/gi,'_');return `<label class="b3" for="${id}"><span>${n}º</span><select id="${id}" data-k="${esc(k)}"${DRAFT[k]?' class="on"':''}>${opt('','Sem palpite')}${items.map(([v,t])=>opt(v,t,DRAFT[k]===v)).join('')}</select></label>`}).join('')}</div>`;
   const pSel=(id,lab,L)=>sel3(id,lab,(L||PE).map(n=>[n,n]));
   const form=open?`<div class="bstar"><div class="bform"><div><label for="bN">Seu nome</label><input id="bN" data-k="bN" autocomplete="name" value="${esc(DRAFT.bN||'')}"></div><div><label for="bC">Cidade</label><input id="bC" data-k="bC" value="${esc(DRAFT.bC||'')}"></div><div><label for="bT">Celular com DDD (não aparece no site)</label><input id="bT" data-k="bT" type="tel" inputmode="tel" autocomplete="tel" value="${esc(DRAFT.bT||'')}"></div>
     ${pSel('bMC','Melhor competidor',melNames('masc'))}${pSel('bMF','Melhor competidora',melNames('fem'))}</div></div>
-    ${GROUPS.map(g=>`<h3 class="bsub">${esc(g)}</h3><div class="bform">`+CATS.filter(c=>c.grupo===g).map(c=>sel3('c:'+c.id+'#',c.sub,c.rows.map(r=>[rKey(r),r[0]+'º '+rLabel(c,r)+' ('+r[3]+' pts)']))).join('')+'</div>').join('')}
+    ${GROUPS.map(g=>`<h3 class="bsub">${esc(g)}</h3><div class="bform">`+CATS.filter(c=>c.grupo===g).map(c=>{const md=bMode(c);return sel3('c:'+c.id+'#',c.sub,c.rows.map(r=>[bVal(c,r),r[0]+'º '+(md==='cavalo'?r[1]+(r[2]?' (com '+r[2]+')':''):rLabel(c,r))+' · '+r[3]+' pts']),md==='cavalo'?'Vale o cavalo, não importa quem montar':md==='conj'?'Vale o conjunto cavaleiro + cavalo':'Vale o competidor')}).join('')+'</div>').join('')}
     <div class="bgo"><button class="pdf" id="bSend" type="button">Registrar palpite</button><span class="count" id="bCount"></span><p class="msg" id="bMsg" role="status"></p></div>`
     :'';
   let rank='';
@@ -377,8 +381,8 @@ function showBolao(){
     const sc=aps.map(a=>Object.assign({a},scoreOf(a))).sort((x,y)=>y.t-x.t||y.h[0]-x.h[0]||y.h[1]-x.h[1]||y.h[2]-x.h[2]||x.a.n.localeCompare(y.a.n,'pt'));
     let pos=0,lk=null;rank=`<h3 class="bsub">Ranking dos palpites</h3><p class="basis">${fim?'Resultado final.':'Parcial: conta como se o campeonato terminasse hoje, pela classificação atual. Muda a cada etapa.'} 1º lugar = 3 pontos, 2º = 2, 3º = 1. Empate: mais acertos de 1º lugar, depois de 2º, depois de 3º; se continuar empatado, sorteio.</p><div class="scroll"><table><thead><tr><th>Pos.</th><th>Participante</th><th class="n">1º</th><th class="n">2º</th><th class="n">3º</th><th class="n">Pontos</th></tr></thead><tbody>${sc.map((s,i)=>{const k=s.t+'|'+s.h.join(',');if(k!==lk){pos=i+1;lk=k}return `<tr${pcls(pos)}><td><span class="pos">${pos}º</span></td><td class="who">${esc(s.a.n)}${s.a.c?'<span class="sline">'+esc(s.a.c)+'</span>':''}</td><td class="n et">${s.h[0]}</td><td class="n et">${s.h[1]}</td><td class="n et">${s.h[2]}</td><td class="n pts">${s.t}</td></tr>`}).join('')}</tbody></table></div>`;
   }
-  const names=new Map(CATS.flatMap(c=>c.rows.map(r=>[c.id+'#'+rKey(r),rLabel(c,r)])));
-  const tor=aps.length?`<h3 class="bsub">Torcida</h3><p class="basis">${aps.length} ${aps.length===1?'participante':'participantes'}. Os mais escolhidos para 1º lugar em cada disputa:</p><div class="tor">${torBox('Melhor competidor',tally(a=>pk(a,'_mc',1)),x=>x)}${torBox('Melhor competidora',tally(a=>pk(a,'_mf',1)),x=>x)}${CATS.map(c=>torBox(c.grupo+' · '+c.sub,tally(a=>pk(a,c.id,1)),k=>names.get(c.id+'#'+k)||k.replace('|',' · '))).join('')}</div><details class="bnames"><summary>Quem já participou</summary><p>${[...new Map(aps.map(a=>[norm(a.n),esc(a.n)+(a.c?' ('+esc(a.c)+')':'')])).values()].join(', ')}</p></details>`:'';
+  const names=new Map(CATS.flatMap(c=>c.rows.map(r=>[c.id+'#'+bKey(c,bVal(c,r)),bMode(c)==='cavalo'?r[1]:rLabel(c,r)])));
+  const tor=aps.length?`<h3 class="bsub">Torcida</h3><p class="basis">${aps.length} ${aps.length===1?'participante':'participantes'}. Os mais escolhidos para 1º lugar em cada disputa:</p><div class="tor">${torBox('Melhor competidor',tally(a=>pk(a,'_mc',1)),x=>x)}${torBox('Melhor competidora',tally(a=>pk(a,'_mf',1)),x=>x)}${CATS.map(c=>torBox(c.grupo+' · '+c.sub,tally(a=>{const k=pk(a,c.id,1);return k?bKey(c,k):''}),k=>names.get(c.id+'#'+k)||k.replace('|',' · '))).join('')}</div><details class="bnames"><summary>Quem já participou</summary><p>${[...new Map(aps.map(a=>[norm(a.n),esc(a.n)+(a.c?' ('+esc(a.c)+')':'')])).values()].join(', ')}</p></details>`:'';
   board.innerHTML=`<div class="head"><div><small>Bolão grátis</small><h2>Bolão do campeonato</h2></div></div>
   ${regBox()}<div id="tk"></div><div id="mine">${mineBox()}</div>
   <p class="bintro">${open?'Escolha o 1º, o 2º e o 3º de cada disputa. Não precisa preencher todas.':'Os palpites estão encerrados. Veja abaixo o ranking e a torcida de cada categoria.'}</p>${open?form:''}${rank}${tor}`;
@@ -394,8 +398,8 @@ board.addEventListener('click',async e=>{const cp=e.target.closest('[data-copy]'
   if(n.length<3){m.textContent='Escreva seu nome.';document.getElementById('bN').focus();return}
   if(tel.length<10){m.textContent='Escreva seu celular com DDD.';document.getElementById('bT').focus();return}
   const p={};let dup='';
-  for(const c of CATS){const seen=new Set();for(const n of [1,2,3]){const k=DRAFT['c:'+c.id+'#'+n];if(!k||!c.rows.some(r=>rKey(r)===k))continue;if(seen.has(k))dup=dup||c.grupo+' · '+c.sub;seen.add(k);p[c.id+'#'+n]=k}}
-  for(const [d,id,lab] of [['bMC','_mc','Melhor competidor'],['bMF','_mf','Melhor competidora']]){const seen=new Set();for(const n of [1,2,3]){const v=DRAFT[d+n];if(!v)continue;if(seen.has(v))dup=dup||lab;seen.add(v);p[id+'#'+n]=v}}
+  for(const c of CATS){const seen=new Set();const rep=true;for(const n of [1,2,3]){const k=DRAFT['c:'+c.id+'#'+n];if(!k||!c.rows.some(r=>bVal(c,r)===k))continue;if(!rep&&seen.has(k))dup=dup||c.grupo+' · '+c.sub;seen.add(k);p[c.id+'#'+n]=k}}
+  for(const [d,id] of [['bMC','_mc'],['bMF','_mf']])for(const n of [1,2,3]){const v=DRAFT[d+n];if(v)p[id+'#'+n]=v}
   if(dup){m.textContent='Em '+dup+', escolha nomes diferentes para 1º, 2º e 3º.';return}
   if(!Object.keys(p).length){m.textContent='Escolha pelo menos um palpite.';return}
   const pay={n,t:tel,c:(DRAFT.bC||'').trim(),mc:'',mf:'',p,u:0};
