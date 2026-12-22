@@ -103,6 +103,8 @@ details{margin-top:6px}summary{cursor:pointer;font-weight:600}
     <label for="bPr">Prêmio (aparece no site)</label><input id="bPr" type="text" placeholder="Fivela do Campeonato Hott Metall">
     <label for="bReg">Regulamento do bolão (aparece no site)</label><textarea id="bReg" rows="8"></textarea>
     <div class="row"><input id="bOpen" type="checkbox"><label for="bOpen">Palpites abertos</label></div>
+    <label for="bFim">Palpites encerram em (horário de Mato Grosso do Sul)</label><input id="bFim" type="datetime-local">
+    <p class="mute">O site mostra uma contagem regressiva e fecha os palpites sozinho nesse horário. Deixe em branco para não ter prazo.</p>
     <button id="bCfg" type="button">Salvar bolão</button>
     <p class="msg" id="bCMsg"></p>
     <p class="mute" id="bInfo"></p>
@@ -330,7 +332,7 @@ async function enter(){
   $('dt').value=DATA.atualizado||'';PENDING=[];renderRes();renderList();
   const b=await getFile('bolao.json',true);BOL=b?JSON.parse(b.text):{aberto:false,url:''};BSHA=b?b.sha:null;
   const rk=await getFile('ranking.json',true);RK=rk?JSON.parse(rk.text):{};if(RK.fonte!=='pdf')RK={ativo:RK.ativo};RSHA=rk?rk.sha:null;renderM();
-  $('bU').value=BOL.url||'';$('bOpen').checked=!!BOL.aberto;$('bAtivo').checked=BOL.ativo!==false;const br=n=>n==null||n===''?'':String(n).replace('.',',');$('bPr').value=BOL.premio||'Fivela do Campeonato Hott Metall';$('bReg').value=BOL.regulamento&&!/teste/i.test(BOL.regulamento)&&!/escolhe um nome em cada categoria/.test(BOL.regulamento)&&/no máximo um desses palpites/.test(BOL.regulamento)?BOL.regulamento:REG0;countBol();show('vMain');
+  $('bU').value=BOL.url||'';$('bOpen').checked=!!BOL.aberto;$('bFim').value=BOL.fim?String(BOL.fim).slice(0,16):'';$('bAtivo').checked=BOL.ativo!==false;const br=n=>n==null||n===''?'':String(n).replace('.',',');$('bPr').value=BOL.premio||'Fivela do Campeonato Hott Metall';$('bReg').value=BOL.regulamento&&!/teste/i.test(BOL.regulamento)&&!/escolhe um nome em cada categoria/.test(BOL.regulamento)&&/no máximo um desses palpites/.test(BOL.regulamento)?BOL.regulamento:REG0;countBol();show('vMain');
 }
 /* ---------- Melhor competidor ---------- */
 let RK={},RSHA=null;const RKN=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
@@ -425,7 +427,7 @@ $('bCfg').onclick=async()=>{const u=$('bU').value.trim();
   if($('bAtivo').checked&&$('bOpen').checked&&!u)return msg('bCMsg','Cole o link do bolão antes de abrir os palpites.','err');
   $('bCfg').disabled=true;
   try{const cur=await getFile('bolao.json',true);const base=cur?JSON.parse(cur.text):{};BSHA=cur?cur.sha:null;
-    const next=Object.assign({},base,{ativo:$('bAtivo').checked,url:u,aberto:$('bOpen').checked&&$('bAtivo').checked,valor:0,premio:$('bPr').value.trim().slice(0,120),regulamento:$('bReg').value.slice(0,6000)});['pc','pa','po','pix','pixNome','whats','resultado'].forEach(k=>delete next[k]);BSHA=await putFile('bolao.json',JSON.stringify(next),BSHA,'Configura bolão');BOL=next;
+    const next=Object.assign({},base,{ativo:$('bAtivo').checked,url:u,aberto:$('bOpen').checked&&$('bAtivo').checked,fim:$('bFim').value?$('bFim').value.slice(0,16)+':00-04:00':'',valor:0,premio:$('bPr').value.trim().slice(0,120),regulamento:$('bReg').value.slice(0,6000)});['pc','pa','po','pix','pixNome','whats','resultado'].forEach(k=>delete next[k]);BSHA=await putFile('bolao.json',JSON.stringify(next),BSHA,'Configura bolão');BOL=next;
     msg('bCMsg',!next.ativo?'Bolão desligado. Ele some do site em 1 a 2 minutos.':next.aberto?'Bolão aberto. O botão aparece no site em 1 a 2 minutos.':'Salvo. Palpites encerrados.','ok');countBol()}
   catch(e){msg('bCMsg',e.message,'err')}finally{$('bCfg').disabled=false}};
 function renderList(){

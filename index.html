@@ -131,7 +131,8 @@ nav button.all[aria-current=true]{background:var(--gold);color:#1b1310}
 .repb select{font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
 .sline{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .bolink{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:0 18px;border-radius:22px;background:var(--gold);color:#1b1310;font:700 15px Inter,sans-serif;text-decoration:none}
-.bolink[hidden]{display:none}
+.bolink[hidden]{display:none}.bolink small{display:block;font:600 12px Inter,sans-serif;opacity:.85}.bolink.two{flex-direction:column;justify-content:center;padding:6px 20px;line-height:1.2}
+.cdown{margin-top:16px;text-align:center;border:2px solid var(--gold);border-radius:14px;padding:12px 10px}.cdown p{margin:0 0 8px;font-weight:600}.cdown .cd{display:flex;justify-content:center;gap:10px}.cdown .cd div{min-width:64px;background:var(--soft);border-radius:10px;padding:8px 4px}.cdown b{display:block;font:800 28px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--gold)}.cdown span{font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.8}
 .bolink:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .bintro{margin:14px 0 0;max-width:64ch}
 .bcat{margin:8px 0 6px}.bcat>b{display:block;font-size:15px;margin-bottom:0}.bhint{display:block;font-size:12.5px;color:var(--mute,#6d5f58);margin-bottom:3px}.b3{display:grid!important;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:8px;margin:4px 0!important;font-weight:400}.b3>span{font-weight:700;color:var(--sel)}.b3 select{margin:0!important}
@@ -355,6 +356,16 @@ let MY=[];try{MY=JSON.parse(localStorage.getItem('hm-bilhetes')||'[]')||[]}catch
 const saveMy=()=>{try{localStorage.setItem('hm-bilhetes',JSON.stringify(MY))}catch(e){}};
 const isPick=k=>/^c:.+#[123]$/.test(k)||/^bM[CF][123]$/.test(k);
 const nPicks=()=>Object.keys(DRAFT).filter(k=>isPick(k)&&DRAFT[k]).length;
+const pad2=n=>String(n).padStart(2,'0');
+function cdParts(ms){const s=Math.max(0,Math.floor(ms/1000));return {d:Math.floor(s/86400),h:Math.floor(s%86400/3600),m:Math.floor(s%3600/60),s:s%60}}
+function fimTxt(){const d=new Date(BOL.fimMs);const f=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Campo_Grande',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(d).reduce((o,p)=>(o[p.type]=p.value,o),{});return f.day+'/'+f.month+' às '+f.hour+':'+f.minute}
+function cdBox(){if(!BOL.fimMs||!BOL.aberto)return '';const p=cdParts(BOL.fimMs-Date.now());
+  return `<div class="cdown"><p>Palpites encerram em ${esc(fimTxt())} (horário de MS)</p><div class="cd" id="cdv"><div><b>${p.d}</b><span>dias</span></div><div><b>${pad2(p.h)}</b><span>horas</span></div><div><b>${pad2(p.m)}</b><span>min</span></div><div><b>${pad2(p.s)}</b><span>seg</span></div></div></div>`}
+let cdT=null;
+function cdTick(){if(!BOL||!BOL.fimMs)return;const left=BOL.fimMs-Date.now();const l=document.getElementById('bolink');
+  if(left<=0){clearInterval(cdT);cdT=null;if(BOL.aberto){BOL.aberto=false;if(l){l.classList.remove('two');l.textContent='Bolão: veja o ranking'}if(VIEW==='bolao')showBolao()}return}
+  const p=cdParts(left);if(l&&BOL.aberto){l.classList.add('two');l.innerHTML='Bolão grátis: dê seu palpite<small>Encerra em '+(p.d?p.d+'d ':'')+pad2(p.h)+':'+pad2(p.m)+':'+pad2(p.s)+'</small>'}
+  const v=document.getElementById('cdv');if(v){const b=v.querySelectorAll('b');b[0].textContent=p.d;b[1].textContent=pad2(p.h);b[2].textContent=pad2(p.m);b[3].textContent=pad2(p.s)}}
 function regBox(){const pr=BOL.premio||'Fivela do Campeonato Hott Metall';
   const reg=BOL.regulamento?`<details><summary>Regulamento do bolão</summary><p class="regtxt">${esc(BOL.regulamento)}</p></details>`:'';
   return `<div class="breg"><p class="prize">Prêmio: ${esc(pr)}</p><p>Quem somar mais pontos ganha. O palpite é <b>grátis</b> e qualquer pessoa pode participar.</p><p>Em cada categoria, e também no melhor competidor e na melhor competidora, escolha quem vai terminar em 1º, 2º e 3º. No fim do campeonato, acertou o <b>1º lugar: 3 pontos</b>, o <b>2º: 2 pontos</b>, o <b>3º: 1 ponto</b>. Só vale se acertar a colocação exata. Nas categorias Aberta e Profissional vale o cavalo; nas Amador e Jovem, o conjunto cavaleiro + cavalo; no Tira Boi, o competidor. Pode repetir o mesmo nome em 1º, 2º e 3º se quiser, mas como cada um termina numa colocação só, no máximo um desses palpites pontua.</p><p>Vale um palpite por pessoa (pelo celular). Se mandar de novo, o novo substitui o anterior.</p>${reg}</div>`}
@@ -384,7 +395,7 @@ function showBolao(){
   const names=new Map(CATS.flatMap(c=>c.rows.map(r=>[c.id+'#'+bKey(c,bVal(c,r)),bMode(c)==='cavalo'?r[1]:rLabel(c,r)])));
   const tor=aps.length?`<h3 class="bsub">Torcida</h3><p class="basis">${aps.length} ${aps.length===1?'participante':'participantes'}. Os mais escolhidos para 1º lugar em cada disputa:</p><div class="tor">${torBox('Melhor competidor',tally(a=>pk(a,'_mc',1)),x=>x)}${torBox('Melhor competidora',tally(a=>pk(a,'_mf',1)),x=>x)}${CATS.map(c=>torBox(c.grupo+' · '+c.sub,tally(a=>{const k=pk(a,c.id,1);return k?bKey(c,k):''}),k=>names.get(c.id+'#'+k)||k.replace('|',' · '))).join('')}</div><details class="bnames"><summary>Quem já participou</summary><p>${[...new Map(aps.map(a=>[norm(a.n),esc(a.n)+(a.c?' ('+esc(a.c)+')':'')])).values()].join(', ')}</p></details>`:'';
   board.innerHTML=`<div class="head"><div><small>Bolão grátis</small><h2>Bolão do campeonato</h2></div></div>
-  ${regBox()}<div id="tk"></div><div id="mine">${mineBox()}</div>
+  ${cdBox()}${regBox()}<div id="tk"></div><div id="mine">${mineBox()}</div>
   <p class="bintro">${open?'Escolha o 1º, o 2º e o 3º de cada disputa. Não precisa preencher todas.':'Os palpites estão encerrados. Veja abaixo o ranking e a torcida de cada categoria.'}</p>${open?form:''}${rank}${tor}`;
   mark('bolao','Bolão do campeonato');VIEW='bolao';
   bCount();
@@ -394,7 +405,8 @@ board.addEventListener('change',e=>{const t=e.target;if(t.id==='tCh'||t.id==='tA
 board.addEventListener('input',e=>{const t=e.target;if(t.tagName==='INPUT'&&t.dataset.k){DRAFT[t.dataset.k]=t.value;saveDraft()}});
 board.addEventListener('click',async e=>{const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);cp.textContent='Chave copiada'}catch(x){cp.textContent='Copie a chave ao lado'}return}
   const btn=e.target.closest('#bSend');if(!btn)return;
-  const m=document.getElementById('bMsg');const n=(DRAFT.bN||'').trim(),tel=(DRAFT.bT||'').replace(/\D/g,'');
+  const m=document.getElementById('bMsg');
+  if(BOL.fimMs&&Date.now()>=BOL.fimMs){m.textContent='Os palpites já foram encerrados.';return}const n=(DRAFT.bN||'').trim(),tel=(DRAFT.bT||'').replace(/\D/g,'');
   if(n.length<3){m.textContent='Escreva seu nome.';document.getElementById('bN').focus();return}
   if(tel.length<10){m.textContent='Escreva seu celular com DDD.';document.getElementById('bT').focus();return}
   const p={};let dup='';
@@ -415,7 +427,7 @@ board.addEventListener('click',async e=>{const cp=e.target.closest('[data-copy]'
 async function loadBol(){const cfg=await fetch('bolao.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
   if(!cfg||!cfg.url||cfg.ativo===false)return false;let aps=[];
   let pend=0,arr=0;try{const j=await fetch(cfg.url+(cfg.url.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.json());const m=new Map();for(const a of j.apostas||[])m.set(norm(a.n||'')+'|'+norm(a.c||''),a);aps=[...m.values()]}catch(e){}
-  BOL=Object.assign({},cfg,{aberto:!!cfg.aberto,resultado:cfg.resultado||{},apostas:aps,pendentes:pend,arrecadado:arr});return true}
+  const fimMs=cfg.fim?Date.parse(cfg.fim):0;BOL=Object.assign({},cfg,{fimMs,aberto:!!cfg.aberto&&!(fimMs&&Date.now()>=fimMs),resultado:cfg.resultado||{},apostas:aps,pendentes:pend,arrecadado:arr});return true}
 
 nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.id)});
 board.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(b.dataset.id);if(e.target.closest('#pdf'))makePdf()});
@@ -538,7 +550,7 @@ fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;re
   try{const s=localStorage.getItem('hm-cat');if(s&&CATS.some(c=>c.id===s))cur=s}catch(e){}
   route();
   loadBol().then(ok=>{const b=BOL;if(!ok||(!b.aberto&&!b.apostas.length))return;
-    const l=document.getElementById('bolink');l.hidden=false;if(!b.aberto)l.textContent='Bolão: veja o ranking';if(q.value.trim().length>=2)showSearch(q.value);else route()}).catch(()=>{});
+    const l=document.getElementById('bolink');l.hidden=false;if(!b.aberto)l.textContent='Bolão: veja o ranking';if(b.aberto&&b.fimMs&&!cdT){cdTick();cdT=setInterval(cdTick,1000)}if(q.value.trim().length>=2)showSearch(q.value);else route()}).catch(()=>{});
 }).catch(()=>{document.getElementById('date').textContent='';board.innerHTML='<p class="empty">Não foi possível carregar a classificação. Verifique a conexão e atualize a página.</p>'});
 }
 </script>
