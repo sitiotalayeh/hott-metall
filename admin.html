@@ -47,6 +47,9 @@ td.n{text-align:right;white-space:nowrap}
 .x{background:none;color:var(--sel);border:0;min-height:36px;padding:0 6px;margin:0;font-size:14px;text-decoration:underline}
 .hide{display:none}
 details{margin-top:6px}summary{cursor:pointer;font-weight:600}
+.rwin{background:var(--soft,#2a1a16);border:2px solid #c8961e;border-radius:14px;padding:12px 14px;margin:12px 0}.rwin b{color:#e8b84a}
+.rt td,.rt th{padding:7px 5px;vertical-align:top}.rt .n{text-align:center}.rt small{display:block;opacity:.75}
+.rt details{margin-top:4px;font-size:13.5px}.rt details li{margin:2px 0}.ok3{color:#4caf50;font-weight:700}.rt a{color:inherit}
 </style>
 </head>
 <body>
@@ -103,6 +106,12 @@ details{margin-top:6px}summary{cursor:pointer;font-weight:600}
     <button id="bCfg" type="button">Salvar bolão</button>
     <p class="msg" id="bCMsg"></p>
     <p class="mute" id="bInfo"></p>
+    <h3 style="margin:22px 0 6px">Relatório do bolão</h3>
+    <p class="mute">Nome, celular e palpites de cada participante, com a pontuação pela classificação atual. Depois de publicar a última etapa, mostra o vencedor (desempate: mais acertos de 1º, depois 2º, depois 3º).</p>
+    <div class="row"><input id="rTel" type="checkbox" checked><label for="rTel">Incluir telefones no relatório</label></div>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><button id="rVer" type="button">Ver relatório</button><button id="rPdf" type="button" class="sec">Baixar PDF do relatório</button></div>
+    <p class="msg" id="rMsg"></p>
+    <div id="rOut"></div>
   </section>
   <section>
     <h2>Melhor competidor e competidora</h2>
@@ -343,6 +352,68 @@ $('mSave').onclick=async()=>{const has=['fem','masc','geral'].some(k=>RK[k]&&RK[
   try{const cur=await getFile('ranking.json',true);RSHA=cur?cur.sha:null;const next={ativo:$('mAtivo').checked,fonte:'pdf',fem:RK.fem||null,masc:RK.masc||null,geral:RK.geral||null};
     RSHA=await putFile('ranking.json',JSON.stringify(next),RSHA,'Atualiza ranking melhor competidor');RK=next;msg('mMsg',next.ativo?'Ranking publicado. O site atualiza em 1 a 2 minutos.':'Salvo. O ranking está escondido do site.','ok')}
   catch(e){msg('mMsg',e.message,'err')}finally{$('mSave').disabled=false}};
+/* ---------- Relatório do bolão ---------- */
+const bN=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+function bMode(c){if(c.solo)return 'comp';if(/amador|jovem|fam[ií]lia|principiante/i.test(c.grupo+' '+c.sub))return 'conj';if(/aberta|profissional/i.test(c.grupo+' '+c.sub))return 'cavalo';return /CAVALEIRO/i.test(c.tipo||'')?'conj':'cavalo'}
+const bKey=(c,k)=>{k=String(k||'');return bMode(c)==='conj'?bN(k):bN(k.split('|')[0])};
+const bVal=(c,r)=>bMode(c)==='conj'?r[1]+'|'+r[2]:r[1];
+function bPk(a,id,n){const p=a.p||{};return p[id+'#'+n]||(n===1?(id==='_mc'?a.mc:id==='_mf'?a.mf:p[id]):'')||''}
+const bLab=k=>String(k||'').replace('|',' · ');
+function bScore(a,D,R){let t=0;const h=[0,0,0],det=[];
+  const one=(lab,picks)=>{const it=picks.filter(x=>x.k);if(it.length)det.push({lab,it})};
+  for(const c of D.cats){const ps=[];for(const n of [1,2,3]){const k=bPk(a,c.id,n);if(!k){ps.push({n});continue}const kk=bKey(c,k);const rs=c.rows.filter(r=>bKey(c,bVal(c,r))===kk);const ok=rs.some(r=>r[0]===n);if(ok){t+=4-n;h[n-1]++}ps.push({n,k:bLab(k),ok,cur:rs.length?rs.map(r=>r[0]+'º').join('/'):'fora'})}one(c.grupo+' · '+c.sub,ps)}
+  for(const [id,key,lab] of [['_mc','masc','Melhor competidor'],['_mf','fem','Melhor competidora']]){const L=(R&&R[key]&&R[key].rows)||[];const ps=[];for(const n of [1,2,3]){const k=bPk(a,id,n);if(!k){ps.push({n});continue}const rs=L.filter(r=>bN(r[1])===bN(k));const ok=rs.some(r=>r[0]===n);if(ok){t+=4-n;h[n-1]++}ps.push({n,k,ok,cur:rs.length?rs[0][0]+'º':'fora'})}one(lab,ps)}
+  return {t,h,det}}
+async function admKey(){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hm-bolao|'+TOKEN));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,48)}
+const fone=t=>{t=String(t||'').replace(/\D/g,'');const d=t.length>11&&t.startsWith('55')?t.slice(2):t;return d.length>=10?'('+d.slice(0,2)+') '+d.slice(2,-4)+'-'+d.slice(-4):t};
+let REP=null;const TEL=()=>$('rTel').checked;
+async function loadRep(){if(!BOL||!BOL.url)throw new Error('Cole e salve o link do bolão primeiro.');
+  const j=await fetch(BOL.url+(BOL.url.includes('?')?'&':'?')+'adm='+(await admKey())+'&t='+Date.now()).then(r=>r.json());
+  if(!j.ok){if(j.erro==='chave')throw new Error('A planilha não reconheceu este admin. No Apps Script, escolha a função "resetarChave", toque em Executar e tente de novo.');throw new Error(j.erro||'Não consegui ler a planilha.')}
+  if(!j.todos)throw new Error('O código do bolão no Google está desatualizado. Cole o código novo e faça Implantar > Gerenciar implantações > lápis > Nova versão.');
+  const TOT=DATA.totalEtapas||3;const R=RK&&RK.fonte==='pdf'?RK:null;
+  const fim=DATA.cats.every(c=>(c.etapas||[]).length>=TOT)&&(!R||['masc','fem'].every(k=>!R[k]||((R[k].etapas||[]).length>=TOT)));
+  const all=j.todos.map(a=>Object.assign({a},bScore(a,DATA,R)));
+  const val=all.filter(x=>x.a.vale).sort((x,y)=>y.t-x.t||y.h[0]-x.h[0]||y.h[1]-x.h[1]||y.h[2]-x.h[2]||x.a.n.localeCompare(y.a.n,'pt'));
+  let pos=0,lk=null;val.forEach((x,i)=>{const k=x.t+'|'+x.h.join(',');if(k!==lk){pos=i+1;lk=k}x.pos=pos});
+  REP={fim,val,anul:all.filter(x=>!x.a.vale),win:val.filter(x=>x.pos===1&&x.t>0)};return REP}
+function winText(r){if(!r.val.length)return 'Nenhum palpite ainda.';if(!r.win.length)return 'Ninguém pontuou ainda.';
+  const nm=r.win.map(x=>x.a.n).join(', ');const pts=r.win[0].t+' pontos ('+r.win[0].h.join(' / ')+' acertos de 1º / 2º / 3º)';
+  return (r.fim?(r.win.length>1?'Empate no 1º lugar entre '+nm+', com '+pts+'. Pelo regulamento, o desempate agora é por sorteio.':'Vencedor: '+nm+', com '+pts+'.'):(r.win.length>1?'Parcial. Se o campeonato terminasse hoje, estariam empatados em 1º: '+nm+', com '+pts+'.':'Parcial. Se o campeonato terminasse hoje, o vencedor seria '+nm+', com '+pts+'.'))}
+function renderRep(r){const row=x=>`<tr><td class="n"><b>${x.pos?x.pos+'º':'—'}</b></td><td>${esc(x.a.n)}<small>${[esc(x.a.c),TEL()?`<a href="https://wa.me/${x.a.t.length<=11?'55':''}${esc(x.a.t)}" target="_blank" rel="noopener">${esc(fone(x.a.t))}</a>`:'',esc(x.a.b)].filter(Boolean).join(' · ')}</small>
+    <details><summary>Palpites (${x.det.reduce((s,d)=>s+d.it.length,0)})</summary><ul>${x.det.map(d=>`<li><b>${esc(d.lab)}</b>: ${d.it.map(p=>`${p.n}º ${esc(p.k)} <span class="mute">(está ${esc(p.cur)})</span>${p.ok?` <span class="ok3">+${4-p.n}</span>`:''}`).join(' · ')}</li>`).join('')}</ul></details></td><td class="n">${x.h[0]}</td><td class="n">${x.h[1]}</td><td class="n">${x.h[2]}</td><td class="n"><b>${x.t}</b></td></tr>`;
+  $('rOut').innerHTML=`<div class="rwin"><b>${r.fim?'Resultado final':'Pontuação parcial'}</b><br>${esc(winText(r))}</div>
+  <p class="mute">${r.val.length} participante(s) valendo${r.anul.length?', '+r.anul.length+' anulado(s)':''}. ${TEL()?'Toque no celular para abrir o WhatsApp.':''}</p>
+  <table class="rt"><thead><tr><th>Pos.</th><th>Participante</th><th class="n">1º</th><th class="n">2º</th><th class="n">3º</th><th class="n">Pts</th></tr></thead><tbody>${r.val.map(row).join('')}</tbody></table>
+  ${r.anul.length?`<h4 style="margin:16px 0 4px">Anulados (não contam)</h4><table class="rt"><tbody>${r.anul.map(row).join('')}</tbody></table>`:''}`}
+$('rTel').onchange=()=>{REPDOC=null;$('rPdf').disabled=false;msg('rMsg','');if(REP)renderRep(REP)};
+$('rVer').onclick=async()=>{$('rVer').disabled=true;msg('rMsg','Lendo a planilha…');try{renderRep(await loadRep());msg('rMsg','')}catch(e){msg('rMsg',e.message,'err')}finally{$('rVer').disabled=false}};
+const PLIBS=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'];
+let plib=null;const ljs=u=>new Promise((ok,no)=>{const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=()=>no(new Error('Não consegui carregar o gerador de PDF. Verifique a conexão.'));document.head.appendChild(x)});
+const pdfLibs=()=>plib||(plib=PLIBS.reduce((p,u)=>p.then(()=>ljs(u)),Promise.resolve()).catch(e=>{plib=null;throw e}));
+function repPdf(r){const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});const W=210,H=doc.internal.pageSize.getHeight();
+  doc.setFillColor(74,11,8);doc.rect(0,0,W,24,'F');doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);doc.setFontSize(17);doc.text('Bolão do 1º Campeonato Hott Metall',14,15);
+  doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text(TEL()?'Relatório do organizador · uso interno (contém telefones)':'Relatório dos participantes',14,20.5);
+  doc.setTextColor(27,19,16);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(r.fim?'Resultado final':'Pontuação parcial (pela classificação atual)',14,34);
+  doc.setFont('helvetica','normal');doc.setFontSize(10.5);const wl=doc.splitTextToSize(winText(r),W-28);doc.setFillColor(248,236,200);doc.roundedRect(12,37,W-24,wl.length*5+6,2,2,'F');doc.text(wl,15,42.5);
+  let y=37+wl.length*5+12;
+  const tel=TEL();doc.autoTable({head:[['Pos.','Participante','Cidade',...(tel?['Celular']:[]),'Bilhete','1º','2º','3º','Pts']],body:r.val.map(x=>[x.pos+'º',x.a.n,x.a.c,...(tel?[fone(x.a.t)]:[]),x.a.b,x.h[0],x.h[1],x.h[2],x.t]),startY:y,margin:{left:12,right:12,bottom:16},theme:'plain',
+    styles:{font:'helvetica',fontSize:9,cellPadding:1.6,valign:'middle'},alternateRowStyles:{fillColor:[250,244,241]},headStyles:{fillColor:[142,27,20],textColor:255,fontStyle:'bold'},
+    columnStyles:(o=>{const b=tel?5:4;o[b]={cellWidth:9,halign:'center'};o[b+1]={cellWidth:9,halign:'center'};o[b+2]={cellWidth:9,halign:'center'};o[b+3]={cellWidth:11,halign:'center',fontStyle:'bold'};return o})({0:{cellWidth:11,halign:'center',fontStyle:'bold'}})});
+  if(r.anul.length){doc.autoTable({head:[['Anulados (não contam)',...(tel?['Celular']:[]),'Bilhete']],body:r.anul.map(x=>[x.a.n,...(tel?[fone(x.a.t)]:[]),x.a.b]),startY:doc.lastAutoTable.finalY+6,margin:{left:12,right:12},theme:'plain',styles:{fontSize:9,cellPadding:1.4},headStyles:{fillColor:[109,95,88],textColor:255}})}
+  for(const x of [...r.val,...r.anul]){doc.addPage();doc.setFillColor(142,27,20);doc.roundedRect(12,12,W-24,13,3,3,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text((x.pos?x.pos+'º  ':'')+x.a.n,17,20.5);
+    doc.setFontSize(9);doc.text(x.t+' pts',W-17,20.5,{align:'right'});doc.setTextColor(90,80,75);doc.setFont('helvetica','normal');doc.text([x.a.c,tel?fone(x.a.t):'',x.a.b,'registrado em '+x.a.em,x.a.vale?'':'ANULADO'].filter(Boolean).join(' · '),14,31);
+    const body=x.det.map(d=>[d.lab,...[1,2,3].map(n=>{const p=d.it.find(q=>q.n===n);return p?p.k+'\n(está '+p.cur+')'+(p.ok?'  ACERTOU +'+(4-n):''):'—'})]);
+    doc.autoTable({head:[['Disputa','1º','2º','3º']],body:body.length?body:[['Sem palpites','','','']],startY:35,margin:{left:12,right:12,bottom:16},theme:'plain',styles:{fontSize:7.6,cellPadding:1.3,valign:'middle'},alternateRowStyles:{fillColor:[250,244,241]},headStyles:{fillColor:[74,11,8],textColor:255},
+      columnStyles:{0:{cellWidth:42,fontStyle:'bold'}},didParseCell:d=>{if(d.section==='body'&&d.column.index>0&&/ACERTOU/.test(d.cell.raw||''))d.cell.styles.textColor=[30,120,40]}})}
+  const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(109,95,88);doc.setFont('helvetica','normal');doc.text('Bolão Hott Metall · relatório do organizador · página '+i+' de '+n,W/2,H-8,{align:'center'})}
+  return doc}
+let REPDOC=null;
+$('rPdf').onclick=async()=>{const b=$('rPdf');try{
+  if(!REPDOC){b.disabled=true;msg('rMsg','Preparando o PDF…');const [r]=await Promise.all([loadRep(),pdfLibs()]);renderRep(r);REPDOC=repPdf(r);b.disabled=false;msg('rMsg','PDF pronto. Toque em Baixar PDF do relatório de novo para salvar ou enviar.','ok');return}
+  const doc=REPDOC;REPDOC=null;const name=TEL()?'Relatorio bolao Hott Metall (com telefones).pdf':'Relatorio bolao Hott Metall.pdf';const file=new File([doc.output('blob')],name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});msg('rMsg','');return}catch(e){if(e&&e.name==='AbortError'){msg('rMsg','');return}}}
+  doc.save(name);msg('rMsg','')}catch(e){b.disabled=false;REPDOC=null;msg('rMsg',e.message,'err')}};
 /* ---------- Bolão ---------- */
 const REG0="Bolão gratuito do 1º Campeonato Hott Metall de Ranch Sorting.\n\n1. Participação gratuita e aberta a qualquer pessoa. Não há cobrança de nenhum valor. O objetivo é apenas incentivo e integração entre os amigos e amantes do esporte.\n2. Em cada categoria do campeonato, e também no melhor competidor e na melhor competidora, o participante escolhe quem vai terminar em 1º, 2º e 3º lugar. Seguindo a ABQM: nas categorias Aberta e Profissional vale o cavalo (não importa quem montar); nas categorias Amador e Jovem vale o conjunto cavaleiro + cavalo; no Tira Boi vale o competidor. Em qualquer categoria o participante pode repetir o mesmo nome em 1º, 2º e 3º, sabendo que no máximo um desses palpites pode pontuar. Não é obrigatório preencher todas.\n3. Vale um palpite por pessoa, identificado pelo celular. Se enviar de novo, o novo substitui o anterior, enquanto os palpites estiverem abertos.\n4. Pontuação pela classificação final do campeonato, só com a colocação exata: acerto do 1º lugar vale 3 pontos, do 2º lugar 2 pontos e do 3º lugar 1 ponto.\n5. Empate: vence quem tiver mais acertos de 1º lugar, depois de 2º, depois de 3º. Persistindo o empate, a organização decide por sorteio.\n6. Prêmio: uma fivela do Campeonato Hott Metall para o participante com mais pontos.\n7. A organização pode anular palpites com dados falsos ou repetidos.";
 let BOL=null,BSHA=null;
