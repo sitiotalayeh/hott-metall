@@ -95,20 +95,20 @@ details{margin-top:6px}summary{cursor:pointer;font-weight:600}
     <div id="cList"></div>
   </section>
   <section>
-    <h2>Bolão</h2>
-    <p class="mute">Bolão grátis por pontos. Os palpites vão sozinhos para a sua planilha do Google (um por celular: se a pessoa mandar de novo, substitui). Para anular um palpite, desmarque a caixinha "Vale" na linha dele, ou apague a linha.</p>
-    <div class="row"><input id="bAtivo" type="checkbox"><label for="bAtivo">Mostrar o bolão no site</label></div>
-    <p class="mute">Desmarcado, o botão e a página do bolão somem do site. A planilha continua guardada.</p>
-    <label for="bU">Link do bolão (App da Web do Google, termina em /exec)</label><input id="bU" type="text" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
+    <h2>Desafio dos Palpiteiros</h2>
+    <p class="mute">Desafio dos Palpiteiros (grátis, por pontos). Os palpites vão sozinhos para a sua planilha do Google (um por celular: se a pessoa mandar de novo, substitui). Para anular um palpite, desmarque a caixinha "Vale" na linha dele, ou apague a linha.</p>
+    <div class="row"><input id="bAtivo" type="checkbox"><label for="bAtivo">Mostrar o Desafio no site</label></div>
+    <p class="mute">Desmarcado, o botão e a página do Desafio somem do site. A planilha continua guardada.</p>
+    <label for="bU">Link da planilha do Desafio (App da Web do Google, termina em /exec)</label><input id="bU" type="text" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
     <label for="bPr">Prêmio (aparece no site)</label><input id="bPr" type="text" placeholder="Fivela do Campeonato Hott Metall">
-    <label for="bReg">Regulamento do bolão (aparece no site)</label><textarea id="bReg" rows="8"></textarea>
+    <label for="bReg">Regulamento do Desafio (aparece no site)</label><textarea id="bReg" rows="8"></textarea>
     <div class="row"><input id="bOpen" type="checkbox"><label for="bOpen">Palpites abertos</label></div>
     <label for="bFim">Palpites encerram em (horário de Mato Grosso do Sul)</label><input id="bFim" type="datetime-local">
     <p class="mute">O site mostra uma contagem regressiva e fecha os palpites sozinho nesse horário. Deixe em branco para não ter prazo.</p>
-    <button id="bCfg" type="button">Salvar bolão</button>
+    <button id="bCfg" type="button">Salvar Desafio</button>
     <p class="msg" id="bCMsg"></p>
     <p class="mute" id="bInfo"></p>
-    <h3 style="margin:22px 0 6px">Relatório do bolão</h3>
+    <h3 style="margin:22px 0 6px">Relatório do Desafio</h3>
     <p class="mute">Nome, celular e palpites de cada participante, com a pontuação pela classificação atual. Depois de publicar a última etapa, mostra o vencedor (desempate: mais acertos de 1º, depois 2º, depois 3º).</p>
     <div class="row"><input id="rTel" type="checkbox" checked><label for="rTel">Incluir telefones no relatório</label></div>
     <div class="row" style="gap:10px;flex-wrap:wrap"><button id="rVer" type="button">Ver relatório</button><button id="rPdf" type="button" class="sec">Baixar PDF do relatório</button></div>
@@ -332,7 +332,7 @@ async function enter(){
   $('dt').value=DATA.atualizado||'';PENDING=[];renderRes();renderList();
   const b=await getFile('bolao.json',true);BOL=b?JSON.parse(b.text):{aberto:false,url:''};BSHA=b?b.sha:null;
   const rk=await getFile('ranking.json',true);RK=rk?JSON.parse(rk.text):{};if(RK.fonte!=='pdf')RK={ativo:RK.ativo};RSHA=rk?rk.sha:null;renderM();
-  $('bU').value=BOL.url||'';$('bOpen').checked=!!BOL.aberto;$('bFim').value=BOL.fim?String(BOL.fim).slice(0,16):'';$('bAtivo').checked=BOL.ativo!==false;const br=n=>n==null||n===''?'':String(n).replace('.',',');$('bPr').value=BOL.premio||'Fivela do Campeonato Hott Metall';$('bReg').value=BOL.regulamento&&!/teste/i.test(BOL.regulamento)&&!/escolhe um nome em cada categoria/.test(BOL.regulamento)&&/no máximo um desses palpites/.test(BOL.regulamento)?BOL.regulamento:REG0;countBol();show('vMain');
+  $('bU').value=BOL.url||'';$('bOpen').checked=!!BOL.aberto;$('bFim').value=BOL.fim?String(BOL.fim).slice(0,16):'';$('bAtivo').checked=BOL.ativo!==false;const br=n=>n==null||n===''?'':String(n).replace('.',',');$('bPr').value=BOL.premio||'Fivela do Campeonato Hott Metall';$('bReg').value=BOL.regulamento&&!/teste/i.test(BOL.regulamento)&&!/escolhe um nome em cada categoria/.test(BOL.regulamento)&&/no máximo um desses palpites/.test(BOL.regulamento)&&!/^Bolão gratuito/.test(BOL.regulamento)?BOL.regulamento:REG0;countBol();show('vMain');
 }
 /* ---------- Melhor competidor ---------- */
 let RK={},RSHA=null;const RKN=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
@@ -369,10 +369,10 @@ function bScore(a,D,R){let t=0;const h=[0,0,0],det=[];
 async function admKey(){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hm-bolao|'+TOKEN));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,48)}
 const fone=t=>{t=String(t||'').replace(/\D/g,'');const d=t.length>11&&t.startsWith('55')?t.slice(2):t;return d.length>=10?'('+d.slice(0,2)+') '+d.slice(2,-4)+'-'+d.slice(-4):t};
 let REP=null;const TEL=()=>$('rTel').checked;
-async function loadRep(){if(!BOL||!BOL.url)throw new Error('Cole e salve o link do bolão primeiro.');
+async function loadRep(){if(!BOL||!BOL.url)throw new Error('Cole e salve o link do Desafio primeiro.');
   const j=await fetch(BOL.url+(BOL.url.includes('?')?'&':'?')+'adm='+(await admKey())+'&t='+Date.now()).then(r=>r.json());
   if(!j.ok){if(j.erro==='chave')throw new Error('A planilha não reconheceu este admin. No Apps Script, escolha a função "resetarChave", toque em Executar e tente de novo.');throw new Error(j.erro||'Não consegui ler a planilha.')}
-  if(!j.todos)throw new Error('O código do bolão no Google está desatualizado. Cole o código novo e faça Implantar > Gerenciar implantações > lápis > Nova versão.');
+  if(!j.todos)throw new Error('O código do Desafio no Google está desatualizado. Cole o código novo e faça Implantar > Gerenciar implantações > lápis > Nova versão.');
   const TOT=DATA.totalEtapas||3;const R=RK&&RK.fonte==='pdf'?RK:null;
   const fim=DATA.cats.every(c=>(c.etapas||[]).length>=TOT)&&(!R||['masc','fem'].every(k=>!R[k]||((R[k].etapas||[]).length>=TOT)));
   const all=j.todos.map(a=>Object.assign({a},bScore(a,DATA,R)));
@@ -381,7 +381,7 @@ async function loadRep(){if(!BOL||!BOL.url)throw new Error('Cole e salve o link 
   REP={fim,val,anul:all.filter(x=>!x.a.vale),win:val.filter(x=>x.pos===1&&x.t>0)};return REP}
 function winText(r){if(!r.val.length)return 'Nenhum palpite ainda.';if(!r.win.length)return 'Ninguém pontuou ainda.';
   const nm=r.win.map(x=>x.a.n).join(', ');const pts=r.win[0].t+' pontos ('+r.win[0].h.join(' / ')+' acertos de 1º / 2º / 3º)';
-  return (r.fim?(r.win.length>1?'Empate no 1º lugar entre '+nm+', com '+pts+'. Pelo regulamento, o desempate agora é por sorteio.':'Vencedor: '+nm+', com '+pts+'.'):(r.win.length>1?'Parcial. Se o campeonato terminasse hoje, estariam empatados em 1º: '+nm+', com '+pts+'.':'Parcial. Se o campeonato terminasse hoje, o vencedor seria '+nm+', com '+pts+'.'))}
+  return (r.fim?(r.win.length>1?'Empate no 1º lugar entre '+nm+', com '+pts+'. Pelo regulamento, o desempate agora é por sorteio.':'Melhor Palpiteiro do 1º Campeonato Hott Metall de Ranch Sorting: '+nm+', com '+pts+'.'):(r.win.length>1?'Parcial. Se o campeonato terminasse hoje, estariam empatados em 1º: '+nm+', com '+pts+'.':'Parcial. Se o campeonato terminasse hoje, o vencedor seria '+nm+', com '+pts+'.'))}
 function renderRep(r){const row=x=>`<tr><td class="n"><b>${x.pos?x.pos+'º':'—'}</b></td><td>${esc(x.a.n)}<small>${[esc(x.a.c),TEL()?`<a href="https://wa.me/${x.a.t.length<=11?'55':''}${esc(x.a.t)}" target="_blank" rel="noopener">${esc(fone(x.a.t))}</a>`:'',esc(x.a.b)].filter(Boolean).join(' · ')}</small>
     <details><summary>Palpites (${x.det.reduce((s,d)=>s+d.it.length,0)})</summary><ul>${x.det.map(d=>`<li><b>${esc(d.lab)}</b>: ${d.it.map(p=>`${p.n}º ${esc(p.k)} <span class="mute">(está ${esc(p.cur)})</span>${p.ok?` <span class="ok3">+${4-p.n}</span>`:''}`).join(' · ')}</li>`).join('')}</ul></details></td><td class="n">${x.h[0]}</td><td class="n">${x.h[1]}</td><td class="n">${x.h[2]}</td><td class="n"><b>${x.t}</b></td></tr>`;
   $('rOut').innerHTML=`<div class="rwin"><b>${r.fim?'Resultado final':'Pontuação parcial'}</b><br>${esc(winText(r))}</div>
@@ -394,7 +394,7 @@ const PLIBS=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.j
 let plib=null;const ljs=u=>new Promise((ok,no)=>{const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=()=>no(new Error('Não consegui carregar o gerador de PDF. Verifique a conexão.'));document.head.appendChild(x)});
 const pdfLibs=()=>plib||(plib=PLIBS.reduce((p,u)=>p.then(()=>ljs(u)),Promise.resolve()).catch(e=>{plib=null;throw e}));
 function repPdf(r){const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});const W=210,H=doc.internal.pageSize.getHeight();
-  doc.setFillColor(74,11,8);doc.rect(0,0,W,24,'F');doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);doc.setFontSize(17);doc.text('Bolão do 1º Campeonato Hott Metall',14,15);
+  doc.setFillColor(74,11,8);doc.rect(0,0,W,24,'F');doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);doc.setFontSize(17);doc.text('Desafio dos Palpiteiros Hott Metall',14,15);
   doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text(TEL()?'Relatório do organizador · uso interno (contém telefones)':'Relatório dos participantes',14,20.5);
   doc.setTextColor(27,19,16);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(r.fim?'Resultado final':'Pontuação parcial (pela classificação atual)',14,34);
   doc.setFont('helvetica','normal');doc.setFontSize(10.5);const wl=doc.splitTextToSize(winText(r),W-28);doc.setFillColor(248,236,200);doc.roundedRect(12,37,W-24,wl.length*5+6,2,2,'F');doc.text(wl,15,42.5);
@@ -408,27 +408,27 @@ function repPdf(r){const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',for
     const body=x.det.map(d=>[d.lab,...[1,2,3].map(n=>{const p=d.it.find(q=>q.n===n);return p?p.k+'\n(está '+p.cur+')'+(p.ok?'  ACERTOU +'+(4-n):''):'—'})]);
     doc.autoTable({head:[['Disputa','1º','2º','3º']],body:body.length?body:[['Sem palpites','','','']],startY:35,margin:{left:12,right:12,bottom:16},theme:'plain',styles:{fontSize:7.6,cellPadding:1.3,valign:'middle'},alternateRowStyles:{fillColor:[250,244,241]},headStyles:{fillColor:[74,11,8],textColor:255},
       columnStyles:{0:{cellWidth:42,fontStyle:'bold'}},didParseCell:d=>{if(d.section==='body'&&d.column.index>0&&/ACERTOU/.test(d.cell.raw||''))d.cell.styles.textColor=[30,120,40]}})}
-  const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(109,95,88);doc.setFont('helvetica','normal');doc.text('Bolão Hott Metall · relatório do organizador · página '+i+' de '+n,W/2,H-8,{align:'center'})}
+  const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(109,95,88);doc.setFont('helvetica','normal');doc.text('Desafio dos Palpiteiros Hott Metall · relatório · página '+i+' de '+n,W/2,H-8,{align:'center'})}
   return doc}
 let REPDOC=null;
 $('rPdf').onclick=async()=>{const b=$('rPdf');try{
   if(!REPDOC){b.disabled=true;msg('rMsg','Preparando o PDF…');const [r]=await Promise.all([loadRep(),pdfLibs()]);renderRep(r);REPDOC=repPdf(r);b.disabled=false;msg('rMsg','PDF pronto. Toque em Baixar PDF do relatório de novo para salvar ou enviar.','ok');return}
-  const doc=REPDOC;REPDOC=null;const name=TEL()?'Relatorio bolao Hott Metall (com telefones).pdf':'Relatorio bolao Hott Metall.pdf';const file=new File([doc.output('blob')],name,{type:'application/pdf'});
+  const doc=REPDOC;REPDOC=null;const name=TEL()?'Relatorio Desafio dos Palpiteiros (com telefones).pdf':'Relatorio Desafio dos Palpiteiros.pdf';const file=new File([doc.output('blob')],name,{type:'application/pdf'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});msg('rMsg','');return}catch(e){if(e&&e.name==='AbortError'){msg('rMsg','');return}}}
   doc.save(name);msg('rMsg','')}catch(e){b.disabled=false;REPDOC=null;msg('rMsg',e.message,'err')}};
 /* ---------- Bolão ---------- */
-const REG0="Bolão gratuito do 1º Campeonato Hott Metall de Ranch Sorting.\n\n1. Participação gratuita e aberta a qualquer pessoa. Não há cobrança de nenhum valor. O objetivo é apenas incentivo e integração entre os amigos e amantes do esporte.\n2. Em cada categoria do campeonato, e também no melhor competidor e na melhor competidora, o participante escolhe quem vai terminar em 1º, 2º e 3º lugar. Seguindo a ABQM: nas categorias Aberta e Profissional vale o cavalo (não importa quem montar); nas categorias Amador e Jovem vale o conjunto cavaleiro + cavalo; no Tira Boi vale o competidor. Em qualquer categoria o participante pode repetir o mesmo nome em 1º, 2º e 3º, sabendo que no máximo um desses palpites pode pontuar. Não é obrigatório preencher todas.\n3. Vale um palpite por pessoa, identificado pelo celular. Se enviar de novo, o novo substitui o anterior, enquanto os palpites estiverem abertos.\n4. Pontuação pela classificação final do campeonato, só com a colocação exata: acerto do 1º lugar vale 3 pontos, do 2º lugar 2 pontos e do 3º lugar 1 ponto.\n5. Empate: vence quem tiver mais acertos de 1º lugar, depois de 2º, depois de 3º. Persistindo o empate, a organização decide por sorteio.\n6. Prêmio: uma fivela do Campeonato Hott Metall para o participante com mais pontos.\n7. A organização pode anular palpites com dados falsos ou repetidos.";
+const REG0="Desafio dos Palpiteiros Hott Metall: brincadeira gratuita do 1º Campeonato Hott Metall de Ranch Sorting. Não é aposta e não envolve dinheiro.\n\n1. Participação gratuita e aberta a qualquer pessoa. Não há cobrança de nenhum valor. O objetivo é apenas incentivo e integração entre os amigos e amantes do esporte.\n2. Em cada categoria do campeonato, e também no melhor competidor e na melhor competidora, o participante escolhe quem vai terminar em 1º, 2º e 3º lugar. Seguindo a ABQM: nas categorias Aberta e Profissional vale o cavalo (não importa quem montar); nas categorias Amador e Jovem vale o conjunto cavaleiro + cavalo; no Tira Boi vale o competidor. Em qualquer categoria o participante pode repetir o mesmo nome em 1º, 2º e 3º, sabendo que no máximo um desses palpites pode pontuar. Não é obrigatório preencher todas.\n3. Vale um palpite por pessoa, identificado pelo celular. Se enviar de novo, o novo substitui o anterior, enquanto os palpites estiverem abertos.\n4. Pontuação pela classificação final do campeonato, só com a colocação exata: acerto do 1º lugar vale 3 pontos, do 2º lugar 2 pontos e do 3º lugar 1 ponto.\n5. Empate: vence quem tiver mais acertos de 1º lugar, depois de 2º, depois de 3º. Persistindo o empate, a organização decide por sorteio.\n6. Prêmio: o participante com mais pontos recebe o título de Melhor Palpiteiro do 1º Campeonato Hott Metall de Ranch Sorting e uma fivela do Campeonato Hott Metall.\n7. A organização pode anular palpites com dados falsos ou repetidos.";
 let BOL=null,BSHA=null;
 async function countBol(){if(!BOL.url){$('bInfo').textContent='';return}$('bInfo').textContent='Contando apostas…';
   try{const j=await fetch(BOL.url+(BOL.url.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.json());const n=(j.apostas||[]).length,pe=j.pendentes||0;$('bInfo').textContent=`${n} palpite(s) valendo${pe?', '+pe+' anulado(s) (caixinha desmarcada)':''}.`}
   catch(e){$('bInfo').textContent='Não consegui ler a planilha por esse link. Confira se a implantação está como "Qualquer pessoa".'}}
 $('bCfg').onclick=async()=>{const u=$('bU').value.trim();
   if(u&&!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u))return msg('bCMsg','O link precisa começar com https://script.google.com/','err');
-  if($('bAtivo').checked&&$('bOpen').checked&&!u)return msg('bCMsg','Cole o link do bolão antes de abrir os palpites.','err');
+  if($('bAtivo').checked&&$('bOpen').checked&&!u)return msg('bCMsg','Cole o link do Desafio antes de abrir os palpites.','err');
   $('bCfg').disabled=true;
   try{const cur=await getFile('bolao.json',true);const base=cur?JSON.parse(cur.text):{};BSHA=cur?cur.sha:null;
     const next=Object.assign({},base,{ativo:$('bAtivo').checked,url:u,aberto:$('bOpen').checked&&$('bAtivo').checked,fim:$('bFim').value?$('bFim').value.slice(0,16)+':00-04:00':'',valor:0,premio:$('bPr').value.trim().slice(0,120),regulamento:$('bReg').value.slice(0,6000)});['pc','pa','po','pix','pixNome','whats','resultado'].forEach(k=>delete next[k]);BSHA=await putFile('bolao.json',JSON.stringify(next),BSHA,'Configura bolão');BOL=next;
-    msg('bCMsg',!next.ativo?'Bolão desligado. Ele some do site em 1 a 2 minutos.':next.aberto?'Bolão aberto. O botão aparece no site em 1 a 2 minutos.':'Salvo. Palpites encerrados.','ok');countBol()}
+    msg('bCMsg',!next.ativo?'Desafio desligado. Ele some do site em 1 a 2 minutos.':next.aberto?'Desafio aberto. O botão aparece no site em 1 a 2 minutos.':'Salvo. Palpites encerrados.','ok');countBol()}
   catch(e){msg('bCMsg',e.message,'err')}finally{$('bCfg').disabled=false}};
 function renderList(){
   const n=DATA.cats.length;$('cInfo').textContent=n?`${n} categorias publicadas${DATA.atualizado?', atualizadas em '+DATA.atualizado:''}.`:'Nenhuma categoria publicada.';

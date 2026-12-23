@@ -178,7 +178,7 @@ nav button.all[aria-current=true]{background:var(--gold);color:#1b1310}
     <input id="q" type="search" placeholder="Buscar cavaleiro ou cavalo" aria-label="Buscar cavaleiro ou cavalo" autocomplete="off">
   </div>
   <p class="date" id="date">Carregando a classificação…</p>
-  <a class="bolink" id="bolink" href="#bolao" hidden>Bolão grátis: dê seu palpite</a>
+  <a class="bolink" id="bolink" href="#bolao" hidden>Desafio dos Palpiteiros: dê seu palpite</a>
 </header>
 <main class="wrap">
   <nav id="nav" aria-label="Categorias"></nav>
@@ -248,7 +248,7 @@ function bMode(c){if(c.solo)return 'comp';if(/amador|jovem|fam[ií]lia|principia
 function bKey(c,k){k=String(k||'');return bMode(c)==='conj'?norm(k):norm(k.split('|')[0])}
 function bVal(c,r){return bMode(c)==='conj'?r[1]+'|'+r[2]:r[1]}
 function votesOf(c){if(!hasAp())return null;const m=new Map();for(const a of BOL.apostas){const k=pk(a,c.id,1);if(k){const kk=bKey(c,k);m.set(kk,(m.get(kk)||0)+1)}}return c.rows.map(r=>m.get(bKey(c,bVal(c,r)))||0)}
-const togs=()=>`<div class="tog"><label><input type="checkbox" id="tCh"${OPT.ch?' checked':''}>Mostrar chance de título</label>${hasAp()?`<label><input type="checkbox" id="tAp"${OPT.ap?' checked':''}>Mostrar palpites do bolão</label>`:''}</div>`;
+const togs=()=>`<div class="tog"><label><input type="checkbox" id="tCh"${OPT.ch?' checked':''}>Mostrar chance de título</label>${hasAp()?`<label><input type="checkbox" id="tAp"${OPT.ap?' checked':''}>Mostrar palpites do Desafio</label>`:''}</div>`;
 
 function lists(){
 nav.innerHTML=GROUPS.map(g=>`<h3>${esc(g)}</h3>`+CATS.filter(c=>c.grupo===g).map(c=>`<button data-id="${esc(c.id)}">${esc(c.sub)}<span>${c.rows.length}</span></button>`).join('')).join('');
@@ -363,12 +363,12 @@ function cdBox(){if(!BOL.fimMs||!BOL.aberto)return '';const p=cdParts(BOL.fimMs-
   return `<div class="cdown"><p>Palpites encerram em ${esc(fimTxt())} (horário de MS)</p><div class="cd" id="cdv"><div><b>${p.d}</b><span>dias</span></div><div><b>${pad2(p.h)}</b><span>horas</span></div><div><b>${pad2(p.m)}</b><span>min</span></div><div><b>${pad2(p.s)}</b><span>seg</span></div></div></div>`}
 let cdT=null;
 function cdTick(){if(!BOL||!BOL.fimMs)return;const left=BOL.fimMs-Date.now();const l=document.getElementById('bolink');
-  if(left<=0){clearInterval(cdT);cdT=null;if(BOL.aberto){BOL.aberto=false;if(l){l.classList.remove('two');l.textContent='Bolão: veja o ranking'}if(VIEW==='bolao')showBolao()}return}
-  const p=cdParts(left);if(l&&BOL.aberto){l.classList.add('two');l.innerHTML='Bolão grátis: dê seu palpite<small>Encerra em '+(p.d?p.d+'d ':'')+pad2(p.h)+':'+pad2(p.m)+':'+pad2(p.s)+'</small>'}
+  if(left<=0){clearInterval(cdT);cdT=null;if(BOL.aberto){BOL.aberto=false;if(l){l.classList.remove('two');l.textContent='Desafio dos Palpiteiros: veja o ranking'}if(VIEW==='bolao')showBolao()}return}
+  const p=cdParts(left);if(l&&BOL.aberto){l.classList.add('two');l.innerHTML='Desafio dos Palpiteiros: dê seu palpite<small>Encerra em '+(p.d?p.d+'d ':'')+pad2(p.h)+':'+pad2(p.m)+':'+pad2(p.s)+'</small>'}
   const v=document.getElementById('cdv');if(v){const b=v.querySelectorAll('b');b[0].textContent=p.d;b[1].textContent=pad2(p.h);b[2].textContent=pad2(p.m);b[3].textContent=pad2(p.s)}}
 function regBox(){const pr=BOL.premio||'Fivela do Campeonato Hott Metall';
-  const reg=BOL.regulamento?`<details><summary>Regulamento do bolão</summary><p class="regtxt">${esc(BOL.regulamento)}</p></details>`:'';
-  return `<div class="breg"><p class="prize">Prêmio: ${esc(pr)}</p><p>Quem somar mais pontos ganha. O palpite é <b>grátis</b> e qualquer pessoa pode participar.</p><p>Em cada categoria, e também no melhor competidor e na melhor competidora, escolha quem vai terminar em 1º, 2º e 3º. No fim do campeonato, acertou o <b>1º lugar: 3 pontos</b>, o <b>2º: 2 pontos</b>, o <b>3º: 1 ponto</b>. Só vale se acertar a colocação exata. Nas categorias Aberta e Profissional vale o cavalo; nas Amador e Jovem, o conjunto cavaleiro + cavalo; no Tira Boi, o competidor. Pode repetir o mesmo nome em 1º, 2º e 3º se quiser, mas como cada um termina numa colocação só, no máximo um desses palpites pontua.</p><p>Vale um palpite por pessoa (pelo celular). Se mandar de novo, o novo substitui o anterior.</p>${reg}</div>`}
+  const reg=BOL.regulamento?`<details><summary>Regulamento do Desafio</summary><p class="regtxt">${esc(BOL.regulamento)}</p></details>`:'';
+  return `<div class="breg"><p class="prize">Prêmio: ${esc(pr)}</p><p>Quem somar mais pontos ganha a fivela e o título de <b>Melhor Palpiteiro do 1º Campeonato Hott Metall de Ranch Sorting</b>. É grátis, qualquer pessoa pode participar e não envolve dinheiro: é só uma brincadeira para ver quem acerta mais.</p><p>Em cada categoria, e também no melhor competidor e na melhor competidora, escolha quem vai terminar em 1º, 2º e 3º. No fim do campeonato, acertou o <b>1º lugar: 3 pontos</b>, o <b>2º: 2 pontos</b>, o <b>3º: 1 ponto</b>. Só vale se acertar a colocação exata. Nas categorias Aberta e Profissional vale o cavalo; nas Amador e Jovem, o conjunto cavaleiro + cavalo; no Tira Boi, o competidor. Pode repetir o mesmo nome em 1º, 2º e 3º se quiser, mas como cada um termina numa colocação só, no máximo um desses palpites pontua.</p><p>Vale um palpite por pessoa (pelo celular). Se mandar de novo, o novo substitui o anterior.</p>${reg}</div>`}
 function mineBox(){if(!MY.length)return '';const tk=MY[0];
   return `<h3 class="bsub">Meu palpite</h3><p class="basis">Registrado neste celular: <b>${esc(tk.b)}</b>, ${esc(tk.qtd)} escolha(s), em nome de ${esc(tk.n)}. Para mudar, altere abaixo e toque em Registrar palpite de novo.</p>`}
 const ptsPos=p=>p>=1&&p<=3?4-p:0;
@@ -390,14 +390,14 @@ function showBolao(){
   let rank='';
   if(aps.length){const fim=CATS.every(finished);
     const sc=aps.map(a=>Object.assign({a},scoreOf(a))).sort((x,y)=>y.t-x.t||y.h[0]-x.h[0]||y.h[1]-x.h[1]||y.h[2]-x.h[2]||x.a.n.localeCompare(y.a.n,'pt'));
-    let pos=0,lk=null;rank=`<h3 class="bsub">Ranking dos palpites</h3><p class="basis">${fim?'Resultado final.':'Parcial: conta como se o campeonato terminasse hoje, pela classificação atual. Muda a cada etapa.'} 1º lugar = 3 pontos, 2º = 2, 3º = 1. Empate: mais acertos de 1º lugar, depois de 2º, depois de 3º; se continuar empatado, sorteio.</p><div class="scroll"><table><thead><tr><th>Pos.</th><th>Participante</th><th class="n">1º</th><th class="n">2º</th><th class="n">3º</th><th class="n">Pontos</th></tr></thead><tbody>${sc.map((s,i)=>{const k=s.t+'|'+s.h.join(',');if(k!==lk){pos=i+1;lk=k}return `<tr${pcls(pos)}><td><span class="pos">${pos}º</span></td><td class="who">${esc(s.a.n)}${s.a.c?'<span class="sline">'+esc(s.a.c)+'</span>':''}</td><td class="n et">${s.h[0]}</td><td class="n et">${s.h[1]}</td><td class="n et">${s.h[2]}</td><td class="n pts">${s.t}</td></tr>`}).join('')}</tbody></table></div>`;
+    let pos=0,lk=null;rank=`<h3 class="bsub">Ranking dos palpiteiros</h3><p class="basis">${fim?'Resultado final.':'Parcial: conta como se o campeonato terminasse hoje, pela classificação atual. Muda a cada etapa.'} 1º lugar = 3 pontos, 2º = 2, 3º = 1. Empate: mais acertos de 1º lugar, depois de 2º, depois de 3º; se continuar empatado, sorteio.</p><div class="scroll"><table><thead><tr><th>Pos.</th><th>Participante</th><th class="n">1º</th><th class="n">2º</th><th class="n">3º</th><th class="n">Pontos</th></tr></thead><tbody>${sc.map((s,i)=>{const k=s.t+'|'+s.h.join(',');if(k!==lk){pos=i+1;lk=k}return `<tr${pcls(pos)}><td><span class="pos">${pos}º</span></td><td class="who">${esc(s.a.n)}${s.a.c?'<span class="sline">'+esc(s.a.c)+'</span>':''}</td><td class="n et">${s.h[0]}</td><td class="n et">${s.h[1]}</td><td class="n et">${s.h[2]}</td><td class="n pts">${s.t}</td></tr>`}).join('')}</tbody></table></div>`;
   }
   const names=new Map(CATS.flatMap(c=>c.rows.map(r=>[c.id+'#'+bKey(c,bVal(c,r)),bMode(c)==='cavalo'?r[1]:rLabel(c,r)])));
   const tor=aps.length?`<h3 class="bsub">Torcida</h3><p class="basis">${aps.length} ${aps.length===1?'participante':'participantes'}. Os mais escolhidos para 1º lugar em cada disputa:</p><div class="tor">${torBox('Melhor competidor',tally(a=>pk(a,'_mc',1)),x=>x)}${torBox('Melhor competidora',tally(a=>pk(a,'_mf',1)),x=>x)}${CATS.map(c=>torBox(c.grupo+' · '+c.sub,tally(a=>{const k=pk(a,c.id,1);return k?bKey(c,k):''}),k=>names.get(c.id+'#'+k)||k.replace('|',' · '))).join('')}</div><details class="bnames"><summary>Quem já participou</summary><p>${[...new Map(aps.map(a=>[norm(a.n),esc(a.n)+(a.c?' ('+esc(a.c)+')':'')])).values()].join(', ')}</p></details>`:'';
-  board.innerHTML=`<div class="head"><div><small>Bolão grátis</small><h2>Bolão do campeonato</h2></div></div>
+  board.innerHTML=`<div class="head"><div><small>Grátis · sem apostas em dinheiro</small><h2>Desafio dos Palpiteiros Hott Metall</h2></div></div>
   ${cdBox()}${regBox()}<div id="tk"></div><div id="mine">${mineBox()}</div>
   <p class="bintro">${open?'Escolha o 1º, o 2º e o 3º de cada disputa. Não precisa preencher todas.':'Os palpites estão encerrados. Veja abaixo o ranking e a torcida de cada categoria.'}</p>${open?form:''}${rank}${tor}`;
-  mark('bolao','Bolão do campeonato');VIEW='bolao';
+  mark('bolao','Desafio dos Palpiteiros');VIEW='bolao';
   bCount();
 }
 function bCount(){const e=document.getElementById('bCount');if(e){const n=nPicks();e.textContent=n?n+(n===1?' escolha':' escolhas')+' de '+(CATS.length+2)*3:''}}
@@ -550,7 +550,7 @@ fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;re
   try{const s=localStorage.getItem('hm-cat');if(s&&CATS.some(c=>c.id===s))cur=s}catch(e){}
   route();
   loadBol().then(ok=>{const b=BOL;if(!ok||(!b.aberto&&!b.apostas.length))return;
-    const l=document.getElementById('bolink');l.hidden=false;if(!b.aberto)l.textContent='Bolão: veja o ranking';if(b.aberto&&b.fimMs&&!cdT){cdTick();cdT=setInterval(cdTick,1000)}if(q.value.trim().length>=2)showSearch(q.value);else route()}).catch(()=>{});
+    const l=document.getElementById('bolink');l.hidden=false;if(!b.aberto)l.textContent='Desafio dos Palpiteiros: veja o ranking';if(b.aberto&&b.fimMs&&!cdT){cdTick();cdT=setInterval(cdTick,1000)}if(q.value.trim().length>=2)showSearch(q.value);else route()}).catch(()=>{});
 }).catch(()=>{document.getElementById('date').textContent='';board.innerHTML='<p class="empty">Não foi possível carregar a classificação. Verifique a conexão e atualize a página.</p>'});
 }
 </script>
